@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Village Health — Early Disease Signal</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#07111f;color:#eef6ff}
+header{position:sticky;top:0;z-index:5;background:rgba(7,17,31,.94);backdrop-filter:blur(10px);padding:14px 16px;border-bottom:1px solid #1e3a5f;display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
+h1{margin:0;font-size:26px}h1 span{color:#34d399}.sub{color:#a9c3e8;font-size:13px;margin-top:2px}
+.badge{background:#78350f;color:#fde68a;border:1px solid #f59e0b;padding:6px 10px;border-radius:999px;font-size:12px;font-weight:800}
+main{max-width:1180px;margin:auto;padding:16px}
+.langs,.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+button{border:0;border-radius:999px;padding:11px 16px;font-weight:800;cursor:pointer;background:#12365e;color:#dbeafe}
+button.on{background:#059669;color:#fff}button:active{transform:scale(.98)}
+.grid{display:grid;grid-template-columns:1.05fr .95fr;gap:16px}@media(max-width:860px){.grid{grid-template-columns:1fr}}
+.card{background:linear-gradient(160deg,#0d2138,#0a1829);border:1px solid #1e3a5f;border-radius:22px;padding:18px;box-shadow:0 16px 40px rgba(0,0,0,.25)}
+.micwrap{text-align:center;padding:8px 0 2px}
+#mic{width:132px;height:132px;border-radius:50%;font-size:54px;background:radial-gradient(circle at 35% 30%,#6ee7b7,#059669 60%,#065f46);color:white;box-shadow:0 0 0 12px rgba(52,211,153,.14),0 18px 40px rgba(5,150,105,.35)}
+#mic.listening{animation:pulse 1s infinite}@keyframes pulse{50%{box-shadow:0 0 0 24px rgba(52,211,153,.08),0 18px 40px rgba(5,150,105,.5)}}
+.big{font-size:20px;font-weight:900;margin:12px 0 4px}.muted{color:#a9c3e8;font-size:13px;line-height:1.55}
+textarea,input,select{width:100%;background:#07182c;color:#eef6ff;border:1px solid #2a4d77;border-radius:14px;padding:12px;font-size:16px;margin:6px 0}
+label{font-size:12px;font-weight:800;color:#a9c3e8;text-transform:uppercase;letter-spacing:.04em}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:560px){.row{grid-template-columns:1fr}}
+.primary{background:#059669;color:#fff;width:100%;font-size:17px;padding:15px}.danger{background:#dc2626;color:#fff}.warn{background:#d97706;color:#fff}.ghost{background:#12365e}
+#readback{display:none;background:#172554;border:1px solid #3b82f6;border-radius:16px;padding:14px;margin-top:12px}
+#toast{display:none;background:#052e22;border:1px solid #34d399;border-radius:14px;padding:12px;margin-top:12px;font-weight:700}
+.tiers{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}@media(max-width:560px){.tiers{grid-template-columns:repeat(2,1fr)}}
+.tier{border-radius:16px;padding:12px;text-align:center;font-weight:900;border:1px solid #2a4d77;background:#0a1d33}.tier small{display:block;font-weight:600;color:#a9c3e8;margin-top:3px}
+.tier.active{outline:3px solid #fff3}.log{color:#6ee7b7}.watch{color:#fde047}.verify{color:#fdba74}.alert{color:#fca5a5}
+svg{width:100%;height:340px;background:radial-gradient(circle at 50% 40%,#12365e,#07182c 70%);border-radius:18px;border:1px solid #1e3a5f}
+.vrow,.qrow{display:flex;justify-content:space-between;gap:10px;align-items:center;background:#0a1d33;border:1px solid #1e3a5f;border-radius:14px;padding:11px;margin:8px 0;cursor:pointer}
+.dot{width:13px;height:13px;border-radius:50%;display:inline-block;margin-right:8px;vertical-align:-1px}
+.pill{font-size:11px;font-weight:900;padding:4px 8px;border-radius:999px;background:#12365e}
+#why{background:#111827;border:1px dashed #f59e0b;border-radius:16px;padding:14px;line-height:1.6}
+.hidden{display:none}.emergency{background:linear-gradient(160deg,#450a0a,#1f0707);border-color:#ef4444;text-align:center}
+.call{display:block;background:#dc2626;color:#fff;text-decoration:none;font-size:30px;font-weight:1000;border-radius:20px;padding:22px;margin:16px 0;box-shadow:0 16px 40px rgba(220,38,38,.4)}
+.chips{display:flex;gap:8px;flex-wrap:wrap}.chip{background:#12365e;border-radius:999px;padding:8px 12px;font-size:13px}
+ul{line-height:1.7}footer{color:#8fb0d8;font-size:12px;text-align:center;padding:22px;line-height:1.6}
+</style></head><body>
+<header><div><h1>🎙️ Village <span>Health</span></h1><div class="sub">Voice reports → verified early disease signal, with reasons.</div></div><div class="badge">SYNTHETIC DEMO DATA</div></header>
+<main>
+<div class="langs" id="langs"></div>
+<div class="tabs">
+<button data-tab="report" class="on">🏠 Report</button><button data-tab="map">🗺️ Village Map</button><button data-tab="asha">👩‍⚕️ ASHA Queue</button><button data-tab="emergency">🚨 Emergency</button><button data-tab="wellness">🥗 Wellness</button><button data-tab="firstaid">🩹 First Aid</button>
+</div>
+
+<section id="tab-report">
+<div class="grid">
+<div class="card">
+<div class="micwrap"><button id="mic" aria-label="Simulated voice report">🎙️</button><div class="big" id="micTitle">Tap and speak</div><div class="muted" id="micSub">Simulated Sarvam voice demo. Tap mic for a sample report in selected language, or type below.</div></div>
+<div class="chips" id="samples"></div>
+<label>Voice transcript / type report</label>
+<textarea id="text" rows="3" placeholder="Example: Mahbubnagar, 5 people fever, 3 houses, since yesterday"></textarea>
+<div class="row">
+<div><label>Village</label><select id="village"></select></div>
+<div><label>Symptom</label><select id="symptom"><option>Fever</option><option>Diarrhoea</option><option>Fever + cough</option><option>Fever + rash</option><option>Vomiting</option><option>Chest pain</option><option>Breathing trouble</option></select></div>
+<div><label>People sick</label><input id="people" type="number" min="1" value="3"></div>
+<div><label>Different houses</label><input id="houses" type="number" min="1" value="2"></div>
+<div><label>Reporter</label><select id="reporter"><option>ASHA worker</option><option>Villager</option><option>School teacher</option><option>Anganwadi worker</option></select></div>
+<div><label>Context</label><select id="context"><option>None</option><option>Same water source</option><option>Many school children absent</option><option>Nearby villages also rising</option><option>Festival / migration crowd</option></select></div>
+</div>
+<label><input id="severity" type="checkbox" style="width:auto"> Danger sign: blood in stool, fits, confusion, child not drinking, death</label>
+<button class="primary" id="understand">Understand report → read back</button>
+<div id="readback"></div><div id="toast"></div>
+<p class="muted">Safety: no diagnosis, no medicine name, no dose. Basic care only — water/ORS, rest, PHC/108 for danger signs.</p>
+</div>
+
+<div class="card">
+<h2 style="margin-top:0">Signal level</h2>
+<div class="tiers">
+<div class="tier log" data-tier="Log">● LOG<small>record only</small></div>
+<div class="tier watch" data-tier="Watch">● WATCH<small>rising</small></div>
+<div class="tier verify" data-tier="Verify">● VERIFY<small>ASHA check</small></div>
+<div class="tier alert" data-tier="Alert">● ALERT<small>officer action</small></div>
+</div>
+<h3>Why flagged?</h3><div id="why">Submit a report. The reason will show here in plain words — count, houses, time, place and severity. No black-box claim.</div>
+<h3>Demo flow</h3><ol class="muted" style="line-height:1.8">
+<li>3 fever → Log, officer not disturbed.</li><li>More houses report → Watch.</li>
+<li>Diarrhoea + same water source → Verify.</li><li>ASHA verifies in queue → Alert.</li>
+<li>Chest pain → Emergency Mode.</li></ol>
+<h3>Reports today</h3><div id="reports"></div>
+</div>
+</div>
+</section>
+
+<section id="tab-map" class="hidden"><div class="card">
+<h2 style="margin-top:0">Village map <span class="pill">village level only · no names · no exact houses</span></h2>
+<svg id="mapSvg" viewBox="0 0 700 340" role="img" aria-label="Synthetic village map"></svg>
+<div id="vlist"></div></div></section>
+
+<section id="tab-asha" class="hidden"><div class="card">
+<h2 style="margin-top:0">ASHA verification queue</h2>
+<p class="muted">AI detects signal fast. Human verifies truth. Verify sends officer alert; close false/duplicate; escalate if no response. Follow-up after 48 hours: better / same / worse / hospital.</p>
+<div id="queue"></div></div></section>
+
+<section id="tab-emergency" class="hidden"><div class="card emergency">
+<div style="font-size:54px">🚨</div><h2>Emergency Mode</h2>
+<p>Chest pain, breathing trouble, fits, confusion, heavy bleeding?</p>
+<p><b>Sit down. Do not walk. Call 108 now.</b></p>
+<a class="call" href="tel:108">📞 CALL 108</a>
+<p class="muted">Tell ambulance: age, problem, village, landmark, phone number.<br>Website cannot silently auto-call — one huge tap is the safe design.<br>Also alert family / ASHA worker nearby.</p>
+<button class="warn" onclick="toast('Demo: family + ASHA alert sent with village and landmark.')">Alert family + ASHA (demo)</button>
+</div></section>
+
+<section id="tab-wellness" class="hidden"><div class="card">
+<h2 style="margin-top:0">Daily Village Wellness</h2><p class="muted">General food and lifestyle tips only. No cure promise, no medicine, no dose.</p>
+<ul><li><b>Knee/body pain:</b> gentle walking, warm compress, weight control, ragi, dal, milk, leafy vegetables.</li>
+<li><b>Low blood feeling:</b> blood test first at PHC. Food support: ragi, dates, groundnuts, leafy vegetables, lemon/amla with food.</li>
+<li><b>Weight increasing:</b> less oil/sugar, more vegetables/dal, daily walk.</li>
+<li><b>Digestion/sleep/weakness:</b> regular food, water, sleep routine. Persistent problem → PHC.</li></ul>
+</div></section>
+
+<section id="tab-firstaid" class="hidden"><div class="card">
+<h2 style="margin-top:0">First Aid</h2>
+<ul><li><b>Swelling/injury:</b> rest, ice pack with cloth, raise hand/leg.</li>
+<li><b>Bleeding:</b> press clean cloth firmly.</li><li><b>Burn:</b> cool running water.</li>
+<li><b>Possible fracture:</b> do not move, support it.</li>
+<li><b>Go PHC/108 now:</b> severe pain, numbness, bleeding not stopping, head injury, breathing trouble, swelling with fever.</li></ul>
+</div></section>
+</main>
+<footer>Village Health prototype · Synthetic demo data · Sarvam voice integration point: speech-to-text → extraction → read-back → voice reply.<br>Positioning: easy voice front door for ASHA/villagers, not a replacement for government IDSP.</footer>
+<script>
+const $=id=>document.getElementById(id);
+const LANGS={
+English:{speak:"Tap and speak",samples:["Mahbubnagar, 3 people fever, 2 houses, since yesterday","Suryapet, 5 people diarrhoea, 4 houses, same water source","Old man has chest pain"]},
+Telugu:{speak:"నొక్కి మాట్లాడండి",samples:["మహబూబ్‌నగర్‌లో 3 మందికి జ్వరం, 2 ఇళ్లు, నిన్నటి నుంచి","సూర్యాపేటలో 5 మందికి విరేచనాలు, 4 ఇళ్లు, ఒకే నీటి వనరు","వృద్ధుడికి ఛాతీ నొప్పి"]},
+Hindi:{speak:"दबाकर बोलिए",samples:["महबूबनगर में 3 लोगों को बुखार, 2 घर, कल से","सूर्यापेट में 5 लोगों को दस्त, 4 घर, एक ही पानी का स्रोत","बुजुर्ग को छाती में दर्द है"]},
+Marathi:{speak:"दाबून बोला",samples:["महबूबनगरमध्ये 3 लोकांना ताप, 2 घरे, कालपासून","सूर्यापेटमध्ये 5 लोकांना जुलाब, 4 घरे, एकच पाण्याचा स्रोत","वृद्धाला छातीत दुखत आहे"]}
+};
+let lang="English",sampleIdx=0,pending=null;
+const villages=[
+{name:"Mahbubnagar",x:300,y:250,symptom:"Fever",people:3,houses:2,reporters:1},
+{name:"Suryapet",x:500,y:190,symptom:"Diarrhoea",people:3,houses:2,reporters:1},
+{name:"Nalgonda",x:450,y:230,symptom:"Fever",people:2,houses:2,reporters:1},
+{name:"Warangal",x:520,y:120,symptom:"Fever + cough",people:2,houses:1,reporters:1},
+{name:"Karimnagar",x:430,y:70,symptom:"Fever",people:3,houses:3,reporters:2},
+{name:"Vikarabad",x:230,y:190,symptom:"Diarrhoea",people:1,houses:1,reporters:1},
+{name:"Sangareddy",x:280,y:130,symptom:"Fever + cough",people:1,houses:1,reporters:1},
+{name:"Khammam",x:590,y:230,symptom:"Fever",people:1,houses:1,reporters:1}];
+let reports=[
+{village:"Mahbubnagar",symptom:"Fever",people:3,houses:2,reporter:"ASHA worker",context:"None",severity:false,tier:"Log",status:"Recorded"},
+{village:"Karimnagar",symptom:"Fever",people:3,houses:3,reporter:"Villager",context:"None",severity:false,tier:"Watch",status:"Watching"}];
+function tierFor(r,agg){
+ if(r.severity||["Chest pain","Breathing trouble"].includes(r.symptom))return"Verify";
+ let score=0;score+=agg.people>=5?3:agg.people>=4?2:agg.people>=3?1:0;
+ score+=agg.houses>=4?3:agg.houses>=3?2:agg.houses>=2?1:0;
+ if(r.context==="Same water source")score+=3;
+ if(r.context==="Many school children absent")score+=2;
+ if(r.context==="Nearby villages also rising")score+=2;
+ if(r.context==="Festival / migration crowd")score-=1;
+ if(r.symptom==="Diarrhoea"&&agg.people>=4)score+=2;
+ if(r.symptom==="Fever + rash")score+=2;
+ return score>=6?"Verify":score>=3?"Watch":"Log";
+}
+function color(t){return{Log:"#34d399",Watch:"#fde047",Verify:"#fb923c",Alert:"#ef4444"}[t]}
+function aggregate(v){const rs=reports.filter(r=>r.village===v.name&&r.status!=="Closed false");
+ return{people:rs.reduce((a,r)=>a+r.people,0),houses:rs.reduce((a,r)=>a+r.houses,0),reporters:new Set(rs.map(r=>r.reporter)).size};}
+function villageTier(v){const rs=reports.filter(r=>r.village===v.name&&r.status!=="Closed false");
+ if(rs.some(r=>r.tier==="Alert"))return"Alert";if(rs.some(r=>r.tier==="Verify"))return"Verify";
+ if(rs.some(r=>r.tier==="Watch"))return"Watch";return"Log";}
+function toast(m){const t=$("toast");t.style.display="block";t.textContent=m;setTimeout(()=>t.style.display="none",6000)}
+function showTab(name){document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("on",b.dataset.tab===name));
+ ["report","map","asha","emergency","wellness","firstaid"].forEach(x=>$("tab-"+x).classList.toggle("hidden",x!==name));window.scrollTo({top:0,behavior:"smooth"})}
+document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+function renderLangs(){$("langs").innerHTML=Object.keys(LANGS).map(l=>`<button class="${l===lang?'on':''}" onclick="setLang('${l}')">${l}</button>`).join("");
+ $("micTitle").textContent=LANGS[lang].speak;
+ $("samples").innerHTML=LANGS[lang].samples.map((s,i)=>`<button class="chip" onclick="useSample(${i})">▶ Sample ${i+1}</button>`).join("");}
+function setLang(l){lang=l;sampleIdx=0;renderLangs()}
+function useSample(i){const s=LANGS[lang].samples[i];$("text").value=s;parseText(s)}
+$("mic").onclick=()=>{const m=$("mic");m.classList.add("listening");$("micTitle").textContent="Listening… (simulated)";
+ setTimeout(()=>{m.classList.remove("listening");useSample(sampleIdx%3);sampleIdx++;renderLangs();understand()},900)};
+function parseText(s){const low=s.toLowerCase();
+ const v=villages.find(v=>low.includes(v.name.toLowerCase()))||(/మహబూబ్|महबूब/.test(s)?villages[0]:/సూర్యా|सूर्या|सूर्यापेट/.test(s)?villages[1]:null);
+ if(v)$("village").value=v.name;
+ if(/diarrhoea|విరేచన|दस्त|जुलाब/.test(low))$("symptom").value="Diarrhoea";
+ else if(/chest|ఛాతీ|छाती/.test(low))$("symptom").value="Chest pain";
+ else if(/fever|జ్వరం|बुखार|ताप/.test(low))$("symptom").value="Fever";
+ const nums=s.match(/\d+/g);if(nums){$("people").value=nums[0];if(nums[1])$("houses").value=nums[1]}
+ if(/water|నీటి|पानी|पाण्य/.test(low))$("context").value="Same water source";}
+function current(){return{village:$("village").value,symptom:$("symptom").value,people:+$("people").value||1,houses:+$("houses").value||1,reporter:$("reporter").value,context:$("context").value,severity:$("severity").checked}}
+function understand(){parseText($("text").value);pending=current();
+ if(["Chest pain","Breathing trouble"].includes(pending.symptom)){showTab("emergency");return}
+ const rb=$("readback");rb.style.display="block";
+ rb.innerHTML=`<b>🔊 Read-back (${lang}):</b><br>${pending.village}, ${pending.people} people, ${pending.symptom}, ${pending.houses} houses. Context: ${pending.context}.<br><b>Correct?</b><br><br>
+ <button class="primary" style="width:auto" onclick="saveReport()">✅ Yes, save</button> <button onclick="document.getElementById('readback').style.display='none'">✏️ No, edit</button>`;}
+$("understand").onclick=understand;
+function saveReport(){if(!pending)return;
+ const dup=reports.find(r=>r.village===pending.village&&r.symptom===pending.symptom&&r.reporter===pending.reporter&&r.people===pending.people&&r.houses===pending.houses&&r.status!=="Closed false");
+ $("readback").style.display="none";
+ if(dup){toast("Duplicate report detected — count not increased. People, houses and reporters are counted separately.");render();return}
+ reports.push({...pending,tier:"Log",status:"Recorded"});
+ const v=villages.find(x=>x.name===pending.village),agg=aggregate(v),r=reports[reports.length-1];
+ r.tier=tierFor(r,agg);r.status=r.tier==="Verify"?"Needs ASHA verification":r.tier==="Watch"?"Watching":"Recorded";
+ $("why").innerHTML=`<b style="color:${color(r.tier)}">${r.tier.toUpperCase()}</b> — ${agg.people} people, ${agg.houses} different houses, ${agg.reporters} reporter type(s), ${pending.symptom} in ${pending.village}, context: ${pending.context}${pending.severity?", danger sign present":""}.<br>`+
+ (r.tier==="Log"?"Routine level. Record only — medical officer not disturbed.":r.tier==="Watch"?"Rising pattern. ASHA rechecks; no officer alarm yet.":"Unusual pattern. ASHA verification task created before officer alert.");
+ document.querySelectorAll(".tier").forEach(e=>e.classList.toggle("active",e.dataset.tier===r.tier));
+ toast(`Saved. Signal level: ${r.tier}.`);pending=null;render();}
+function act(i,a){const r=reports[i];
+ if(a==="verify"){r.tier="Alert";r.status="Verified by ASHA → officer alerted";toast("Verified. Officer alert sent with why-flagged reason.")}
+ if(a==="false"){r.status="Closed false";toast("Closed as false/duplicate. Audit trail kept.")}
+ if(a==="escalate"){r.tier="Alert";r.status="Escalated — no response timer crossed";toast("Escalated to officer.")}
+ if(a==="follow"){r.status="48-hour follow-up done: better";toast("Follow-up recorded: better.")}
+ render();}
+function render(){
+ $("reports").innerHTML=reports.map(r=>`<div class="vrow"><span><span class="dot" style="background:${color(r.tier)}"></span><b>${r.village}</b> · ${r.symptom}<br><small class="muted">${r.people} people · ${r.houses} houses · ${r.reporter} · ${r.status}</small></span><span class="pill">${r.tier}</span></div>`).join("");
+ $("mapSvg").innerHTML=villages.map(v=>{const a=aggregate(v),t=villageTier(v);return`<g><circle cx="${v.x}" cy="${v.y}" r="${16+Math.min(a.people,10)}" fill="${color(t)}" opacity=".88" stroke="#fff" stroke-width="2"/><text x="${v.x}" y="${v.y+42}" fill="#eef6ff" font-size="13" font-weight="700" text-anchor="middle">${v.name}</text><text x="${v.x}" y="${v.y+5}" fill="#07111f" font-size="13" font-weight="900" text-anchor="middle">${a.people}</text></g>`}).join("");
+ $("vlist").innerHTML=villages.map(v=>{const a=aggregate(v),t=villageTier(v);return`<div class="vrow"><span><span class="dot" style="background:${color(t)}"></span><b>${v.name}</b><br><small class="muted">${a.people} people · ${a.houses} houses · ${a.reporters} reporter type(s)</small></span><span class="pill">${t}</span></div>`}).join("");
+ const q=reports.map((r,i)=>({...r,i})).filter(r=>["Verify","Alert","Watch"].includes(r.tier)&&r.status!=="Closed false");
+ $("queue").innerHTML=q.length?q.map(r=>`<div class="qrow"><span><b>${r.village}</b> · ${r.symptom}<br><small class="muted">${r.people} people · ${r.houses} houses · ${r.context} · ${r.status}</small></span><span>
+ <button onclick="act(${r.i},'verify')">✅ Verify</button> <button onclick="act(${r.i},'false')">Close false</button> <button class="warn" onclick="act(${r.i},'escalate')">Escalate</button> <button onclick="act(${r.i},'follow')">48h follow-up</button></span></div>`).join(""):"<p class='muted'>Queue empty.</p>";}
+$("village").innerHTML=villages.map(v=>`<option>${v.name}</option>`).join("");
+renderLangs();render();
+</script></body></html>
