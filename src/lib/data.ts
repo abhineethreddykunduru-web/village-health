@@ -60,7 +60,117 @@ export const LANGUAGE_CONFIG: Record<LanguageName, LanguageMeta> = {
   },
 };
 
-export const LANGUAGE_LIST: LanguageName[] = ["English", "Telugu", "Hindi", "Marathi"];
+export const VILLAGER_VOICE_COPY: Record<
+  LanguageName,
+  {
+    spokenName: string;
+    tapMicPrompt: string;
+    savedPrompt: string;
+    emergencyPrompt: string;
+    call108: string;
+    fever: string;
+    diarrhoea: string;
+    cough: string;
+    firstAid: string;
+    wellness: string;
+    yes: string;
+    retry: string;
+    replay: string;
+    speakTab: string;
+    foodTab: string;
+    aidTab: string;
+    accentRing: string;
+    accentBg: string;
+  }
+> = {
+  Telugu: {
+    spokenName: "తెలుగు",
+    tapMicPrompt: "తెలుగు. మాట్లాడటానికి పెద్ద ఆకుపచ్చ బటన్ నొక్కండి.",
+    savedPrompt: "మీ సమాచారం నమోదు అయింది. ఆశా కార్యకర్త చూస్తారు.",
+    emergencyPrompt: "అత్యవసరం. కూర్చోండి. నడవకండి. వెంటనే 108 కు కాల్ చేయండి.",
+    call108: "108",
+    fever: "జ్వరం",
+    diarrhoea: "విరేచనాలు",
+    cough: "దగ్గు",
+    firstAid: "ప్రథమ చికిత్స",
+    wellness: "ఆహారం",
+    yes: "అవును",
+    retry: "మళ్లీ",
+    replay: "వినండి",
+    speakTab: "మాట్లాడు",
+    foodTab: "ఆహారం",
+    aidTab: "సాయం",
+    accentRing: "border-emerald-400/60 hover:border-emerald-300",
+    accentBg: "from-emerald-900/70 to-[#0a2334]",
+  },
+  Hindi: {
+    spokenName: "हिन्दी",
+    tapMicPrompt: "हिन्दी। बोलने के लिए बड़ा हरा बटन दबाइए।",
+    savedPrompt: "आपकी सूचना दर्ज हो गई है। आशा दीदी देखेंगी।",
+    emergencyPrompt: "आपातकाल। बैठ जाइए। चलिए मत। तुरंत 108 पर कॉल करें।",
+    call108: "108",
+    fever: "बुखार",
+    diarrhoea: "दस्त",
+    cough: "खांसी",
+    firstAid: "मदद",
+    wellness: "भोजन",
+    yes: "हाँ",
+    retry: "फिर से",
+    replay: "सुनो",
+    speakTab: "बोलें",
+    foodTab: "भोजन",
+    aidTab: "मदद",
+    accentRing: "border-amber-400/60 hover:border-amber-300",
+    accentBg: "from-amber-900/60 to-[#0a2334]",
+  },
+  Marathi: {
+    spokenName: "मराठी",
+    tapMicPrompt: "मराठी. बोलण्यासाठी मोठे हिरवे बटण दाबा.",
+    savedPrompt: "तुमची माहिती नोंदवली आहे. आशा ताई पाहतील.",
+    emergencyPrompt: "आणीबाणी. बसा. चालू नका. लगेच 108 वर कॉल करा.",
+    call108: "108",
+    fever: "ताप",
+    diarrhoea: "जुलाब",
+    cough: "खोकला",
+    firstAid: "मदत",
+    wellness: "अन्न",
+    yes: "होय",
+    retry: "पुन्हा",
+    replay: "ऐका",
+    speakTab: "बोला",
+    foodTab: "अन्न",
+    aidTab: "मदत",
+    accentRing: "border-orange-400/60 hover:border-orange-300",
+    accentBg: "from-orange-900/60 to-[#0a2334]",
+  },
+  English: {
+    spokenName: "English",
+    tapMicPrompt: "English. Tap the big green button and speak.",
+    savedPrompt: "Your report is saved. The ASHA worker will check.",
+    emergencyPrompt: "Emergency. Sit down. Do not walk. Call 108 now.",
+    call108: "108",
+    fever: "Fever",
+    diarrhoea: "Stomach",
+    cough: "Breath",
+    firstAid: "Aid",
+    wellness: "Food",
+    yes: "Yes",
+    retry: "Again",
+    replay: "Listen",
+    speakTab: "Speak",
+    foodTab: "Food",
+    aidTab: "Aid",
+    accentRing: "border-sky-400/60 hover:border-sky-300",
+    accentBg: "from-sky-900/65 to-[#0a2334]",
+  },
+};
+
+export const LANGUAGE_LIST: LanguageName[] = [
+  "Telugu",
+  "Hindi",
+  "Marathi",
+  "English",
+];
 
 export const VILLAGES: Village[] = [
   { name: "Mahbubnagar", x: 245, y: 280, corridor: "NH-44 South" },

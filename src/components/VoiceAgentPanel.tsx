@@ -66,9 +66,9 @@ export function VoiceAgentPanel({ onUseCallReport }: VoiceAgentPanelProps) {
       </div>
 
       {/* Pipeline flow */}
-      <div className="no-scrollbar mt-3 flex items-center gap-1.5 overflow-x-auto pb-1">
+      <div className="mt-3 flex flex-wrap items-center gap-1.5 pb-1">
         {PIPELINE_STEPS.map((step, idx) => (
-          <div key={step.label} className="flex shrink-0 items-center gap-1.5">
+          <div key={step.label} className="flex items-center gap-1.5">
             <div className="rounded-xl border border-white/10 bg-white/5 px-2.5 py-1.5 text-center">
               <div className="text-[11px] font-extrabold text-white">
                 {step.label}

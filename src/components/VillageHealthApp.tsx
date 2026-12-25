@@ -15,7 +15,14 @@ import {
   MapPin,
   Users,
 } from "lucide-react";
-import { INITIAL_REPORTS } from "@/lib/data";
+import {
+  appendAshaNote,
+  applyQueueAction,
+  getServerReportsSnapshot,
+  readReportsSnapshot,
+  subscribeReports,
+  writeStoredReports,
+} from "@/lib/report-store";
 import { aggregateVillage } from "@/lib/triage";
 import type {
   AshaNote,
@@ -35,70 +42,9 @@ import { TabNav } from "./TabNav";
 import { VillageMapTab } from "./VillageMapTab";
 import { WellnessTab } from "./WellnessTab";
 
-const STORAGE_KEY = "village-health-reports-v1";
-
-let cachedRaw: string | null = null;
-let cachedReports: HealthReport[] = INITIAL_REPORTS;
-const storageListeners = new Set<() => void>();
-
-function readReportsSnapshot(): HealthReport[] {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw === cachedRaw) return cachedReports;
-    cachedRaw = raw;
-    if (!raw) {
-      cachedReports = INITIAL_REPORTS;
-      return cachedReports;
-    }
-    const parsed = JSON.parse(raw) as unknown;
-    if (Array.isArray(parsed) && parsed.length > 0) {
-      cachedReports = parsed as HealthReport[];
-    } else {
-      cachedReports = INITIAL_REPORTS;
-    }
-  } catch {
-    cachedReports = INITIAL_REPORTS;
-  }
-  return cachedReports;
-}
-
-function getServerReportsSnapshot(): HealthReport[] {
-  return INITIAL_REPORTS;
-}
-
-function subscribeReports(callback: () => void): () => void {
-  storageListeners.add(callback);
-  const onStorage = (event: StorageEvent) => {
-    if (event.key === STORAGE_KEY || event.key === null) callback();
-  };
-  window.addEventListener("storage", onStorage);
-  return () => {
-    storageListeners.delete(callback);
-    window.removeEventListener("storage", onStorage);
-  };
-}
-
-function writeStoredReports(next: HealthReport[] | null) {
-  try {
-    if (next === null) {
-      localStorage.removeItem(STORAGE_KEY);
-      cachedRaw = null;
-      cachedReports = INITIAL_REPORTS;
-    } else {
-      const serialized = JSON.stringify(next);
-      localStorage.setItem(STORAGE_KEY, serialized);
-      cachedRaw = serialized;
-      cachedReports = next;
-    }
-  } catch {
-    if (next !== null) cachedReports = next;
-  }
-  storageListeners.forEach((fn) => fn());
-}
-
 export function VillageHealthApp() {
   const [lang, setLang] = useState<LanguageName>("English");
-  const [activeTab, setActiveTab] = useState<TabId>("report");
+  const [activeTab, setActiveTab] = useState<TabId>("asha");
   const reports = useSyncExternalStore(
     subscribeReports,
     readReportsSnapshot,
@@ -187,36 +133,7 @@ export function VillageHealthApp() {
     action: QueueAction,
     outcome?: FollowUpOutcome
   ) {
-    const next = reports.map((r) => {
-      if (r.id !== id) return r;
-      if (action === "verify") {
-        return {
-          ...r,
-          tier: "Alert" as const,
-          status: "Verified by ASHA → officer alerted",
-        };
-      }
-      if (action === "false") {
-        return { ...r, status: "Closed false" };
-      }
-      if (action === "escalate") {
-        return {
-          ...r,
-          tier: "Alert" as const,
-          status: "Escalated — no response timer crossed",
-        };
-      }
-      if (action === "follow") {
-        const nextOutcome = outcome ?? "better";
-        return {
-          ...r,
-          followUp: nextOutcome,
-          status: `48-hour follow-up done: ${nextOutcome}`,
-        };
-      }
-      return r;
-    });
-    writeStoredReports(next);
+    writeStoredReports(applyQueueAction(reports, id, action, outcome));
 
     if (action === "verify") {
       setActiveTier("Alert");
@@ -232,12 +149,7 @@ export function VillageHealthApp() {
   }
 
   function handleAddNote(reportId: string, note: AshaNote) {
-    const next = reports.map((r) =>
-      r.id === reportId
-        ? { ...r, ashaNotes: [...(r.ashaNotes ?? []), note] }
-        : r
-    );
-    writeStoredReports(next);
+    writeStoredReports(appendAshaNote(reports, reportId, note));
   }
 
   function handleResetDemo() {

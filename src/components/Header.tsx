@@ -1,6 +1,7 @@
 "use client";
 
-import { Mic, Radio } from "lucide-react";
+import Link from "next/link";
+import { ArrowLeft, Mic, Radio } from "lucide-react";
 import { LANGUAGE_CONFIG, LANGUAGE_LIST } from "@/lib/data";
 import type { LanguageName } from "@/lib/types";
 
@@ -21,24 +22,35 @@ export function Header({ lang, onLangChange, sarvamLive }: HeaderProps) {
             </span>
             <div>
               <h1 className="m-0 text-xl font-black leading-tight tracking-tight sm:text-2xl">
-                Village <span className="text-emerald-400">Health</span>
+                ASHA <span className="text-emerald-400">Dashboard</span>
               </h1>
               <p className="m-0 text-xs text-[#a9c3e8] sm:text-sm">
-                Voice, register photo &amp; phone alerts → verified early signal.
+                Verification queue, corridor map, register OCR &amp; officer alerts.
               </p>
             </div>
           </div>
 
           <div className="flex shrink-0 flex-col items-end gap-1 sm:hidden">
-            <span className="rounded-full border border-amber-500/70 bg-amber-950/90 px-2.5 py-0.5 text-[10px] font-extrabold tracking-wide text-amber-200">
-              DEMO DATA
-            </span>
+            <Link
+              href="/"
+              className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-[#12365e] px-2.5 py-1 text-[10px] font-extrabold text-white"
+            >
+              <ArrowLeft className="h-3 w-3" aria-hidden="true" />
+              Villager
+            </Link>
             <VoiceStatusBadge sarvamLive={sarvamLive} compact />
           </div>
         </div>
 
         <div className="hidden shrink-0 items-center gap-2 sm:flex">
-          <span className="hidden rounded-full border border-white/10 bg-white/5 px-3 py-1 text-[10px] font-bold tracking-wide text-sky-200 lg:inline-flex">
+          <Link
+            href="/"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-white/15 bg-[#12365e] px-3 py-1 text-xs font-extrabold text-white transition hover:bg-[#194678]"
+          >
+            <ArrowLeft className="h-3.5 w-3.5 text-emerald-300" aria-hidden="true" />
+            Villager Voice
+          </Link>
+          <span className="hidden rounded-full border border-white/10 bg-white/5 px-3 py-1 text-[10px] font-bold tracking-wide text-sky-200 xl:inline-flex">
             Saaras · 105B · Doc AI · Bulbul · Mayura
           </span>
           <VoiceStatusBadge sarvamLive={sarvamLive} />

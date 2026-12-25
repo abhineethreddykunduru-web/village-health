@@ -97,7 +97,7 @@ export async function POST(req: Request) {
         target_language_code: targetLanguageCode,
         model: SARVAM_TRANSLATE_MODEL,
         mode: "formal",
-        output_script: "native",
+        output_script: "fully-native",
         numerals_format: "international",
       }),
       signal: sarvamTimeoutSignal(),

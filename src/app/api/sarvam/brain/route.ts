@@ -133,7 +133,7 @@ export async function POST(req: Request) {
           { role: "user", content: userContent },
         ],
         temperature: 0.2,
-        max_tokens: 1500,
+        max_tokens: 4000,
         reasoning_effort: "low",
       }),
       signal: sarvamTimeoutSignal(30_000),

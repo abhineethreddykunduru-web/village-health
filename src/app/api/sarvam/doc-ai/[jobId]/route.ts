@@ -11,6 +11,51 @@ export const dynamic = "force-dynamic";
 
 const JOB_ID_PATTERN = /^[A-Za-z0-9_-]{4,128}$/;
 
+interface DocAiBlock {
+  text?: string;
+  reading_order?: number;
+}
+
+interface DocAiPage {
+  page_num?: number;
+  blocks?: DocAiBlock[];
+}
+
+interface DocAiDocument {
+  pages?: DocAiPage[];
+}
+
+function extractDocumentText(resultJson: unknown): string {
+  const docRoot = resultJson as { documents?: DocAiDocument[] };
+  if (Array.isArray(docRoot.documents) && docRoot.documents.length > 0) {
+    const lines: string[] = [];
+    for (const doc of docRoot.documents) {
+      if (!Array.isArray(doc.pages)) continue;
+      const pages = [...doc.pages].sort(
+        (a, b) => (a.page_num ?? 0) - (b.page_num ?? 0)
+      );
+      for (const page of pages) {
+        if (!Array.isArray(page.blocks)) continue;
+        const blocks = [...page.blocks].sort(
+          (a, b) => (a.reading_order ?? 0) - (b.reading_order ?? 0)
+        );
+        for (const block of blocks) {
+          if (typeof block.text === "string" && block.text.trim()) {
+            lines.push(block.text.trim());
+          }
+        }
+      }
+    }
+    if (lines.length > 0) {
+      return lines.join("\n").slice(0, 2500);
+    }
+  }
+
+  const chunks: string[] = [];
+  collectText(resultJson, chunks);
+  return Array.from(new Set(chunks)).join("\n").slice(0, 2500);
+}
+
 function collectText(node: unknown, out: string[], depth = 0): void {
   if (depth > 8 || out.length > 200 || node == null) return;
   if (typeof node === "string") {
@@ -119,9 +164,7 @@ export async function GET(
     }
 
     const resultJson = (await resultRes.json()) as unknown;
-    const chunks: string[] = [];
-    collectText(resultJson, chunks);
-    const extractedText = Array.from(new Set(chunks)).join("\n").slice(0, 2500);
+    const extractedText = extractDocumentText(resultJson);
 
     return NextResponse.json({
       job_id: jobId,
