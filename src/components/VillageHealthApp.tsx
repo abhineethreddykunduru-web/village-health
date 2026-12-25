@@ -42,9 +42,13 @@ import { TabNav } from "./TabNav";
 import { VillageMapTab } from "./VillageMapTab";
 import { WellnessTab } from "./WellnessTab";
 
-export function VillageHealthApp() {
+export function VillageHealthApp({
+  initialTab = "report",
+}: {
+  initialTab?: TabId;
+} = {}) {
   const [lang, setLang] = useState<LanguageName>("English");
-  const [activeTab, setActiveTab] = useState<TabId>("asha");
+  const [activeTab, setActiveTab] = useState<TabId>(initialTab);
   const reports = useSyncExternalStore(
     subscribeReports,
     readReportsSnapshot,

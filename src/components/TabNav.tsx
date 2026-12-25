@@ -19,9 +19,9 @@ interface TabItem {
 }
 
 const TABS: TabItem[] = [
-  { id: "asha", label: "ASHA Queue", shortLabel: "Queue", icon: ClipboardCheck },
+  { id: "report", label: "Report", shortLabel: "Report", icon: Mic },
   { id: "map", label: "Village Map", shortLabel: "Map", icon: MapPin },
-  { id: "report", label: "Add / Scan", shortLabel: "Add", icon: Mic },
+  { id: "asha", label: "ASHA Queue", shortLabel: "ASHA", icon: ClipboardCheck },
   {
     id: "emergency",
     label: "Emergency",

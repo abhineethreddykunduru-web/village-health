@@ -1,5 +1,5 @@
-import { VillagerEntryApp } from "@/components/VillagerEntryApp";
+import { VillageHealthApp } from "@/components/VillageHealthApp";
 
 export default function HomePage() {
-  return <VillagerEntryApp />;
+  return <VillageHealthApp />;
 }

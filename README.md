@@ -6,9 +6,6 @@ The original single-file static prototype is kept intact in [`index.html`](./ind
 
 ## Features
 
-- **Villager zero-reading entry (`/`)**: Giant 2×2 language selector (**Telugu · Hindi · Marathi · English**) that speaks each language name via **Bulbul TTS** (with instant browser speech fallback), leading to a single huge pulsing microphone button and icon-only quick actions (`Fever`, `Stomach`, `Breath`, `108`) with spoken read-back confirmation (`Yes` / `Again`).
-- **Separate ASHA Dashboard (`/asha`)**: Dedicated workspace with KPI summary strip, ASHA verification queue, real-lane **Village corridor map**, **Register Photo (Document AI)**, **Phone Agent (Samvaad placeholder)**, **Emergency 108**, **Wellness**, and **First Aid** tabs. Both `/` and `/asha` share the same local report store in real time.
-
 - **Voice early alert pipeline**: Record speech (up to 28s) → Sarvam **Saaras** (`saaras:v4`) speech-to-text → **Mayura** (`mayura:v1`) translation → **Sarvam 105B** (`sarvam-105b`) structured extraction & explanation → read-back confirmation with **Bulbul** (`bulbul:v3`, speaker `shubh`) spoken audio.
 - **Document AI register photo**: Snap or upload an ASHA / sub-centre register photo or PDF → Sarvam **Document AI** (`/doc-ai/v1/job/parse`) OCR → pre-fills the report form via Sarvam 105B.
 - **Dictate ASHA notes**: Record field visit notes directly inside the ASHA verification queue using Saaras STT, cleaned into concise factual bullets via Sarvam 105B and playable via Bulbul TTS.
