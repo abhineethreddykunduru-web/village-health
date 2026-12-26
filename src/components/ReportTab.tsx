@@ -73,6 +73,7 @@ interface ReportTabProps {
   onSaveReport: (report: HealthReport) => void;
   onDuplicateFound: () => void;
   onEmergencyDetected: (spokenEmergencyText?: string) => void;
+  onGoToQueue?: () => void;
   onResetDemo: () => void;
   onToast: (message: string) => void;
 }
@@ -93,6 +94,7 @@ export function ReportTab({
   onSaveReport,
   onDuplicateFound,
   onEmergencyDetected,
+  onGoToQueue,
   onResetDemo,
   onToast,
 }: ReportTabProps) {
@@ -860,6 +862,13 @@ export function ReportTab({
 
         {inputMode === "phone" && (
           <VoiceAgentPanel
+            sarvamLive={sarvamLive}
+            reports={reports}
+            onSaveReport={onSaveReport}
+            onDuplicateFound={onDuplicateFound}
+            onEmergencyDetected={onEmergencyDetected}
+            onGoToQueue={() => onGoToQueue?.()}
+            onToast={onToast}
             onUseCallReport={(transcript) => {
               setInputMode("voice");
               void handleExternalExtract(transcript, "phone");

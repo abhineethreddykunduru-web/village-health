@@ -247,6 +247,7 @@ export function VillageHealthApp({
               setEmergencyTrigger((n) => n + 1);
               selectTab("emergency");
             }}
+            onGoToQueue={() => selectTab("asha")}
             onResetDemo={handleResetDemo}
             onToast={showToast}
           />
