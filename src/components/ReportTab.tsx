@@ -43,10 +43,12 @@ import type {
 } from "@/lib/types";
 import {
   analyzeWithBrain,
+  type BrainIntent,
   explainSignalWithBrain,
   normalizeRecordingMime,
   pickAudioMimeType,
   playBase64Audio,
+  primeMobileAudio,
   SarvamClientError,
   synthesizeSpeech,
   transcribeAudio,
@@ -70,7 +72,7 @@ interface ReportTabProps {
   } | null;
   onSaveReport: (report: HealthReport) => void;
   onDuplicateFound: () => void;
-  onEmergencyDetected: () => void;
+  onEmergencyDetected: (spokenEmergencyText?: string) => void;
   onResetDemo: () => void;
   onToast: (message: string) => void;
 }
@@ -232,7 +234,21 @@ export function ReportTab({
     raw: string,
     englishVersion: string | undefined,
     channel: "voice" | "register" | "phone" | "manual"
-  ): Promise<ReportInput> {
+  ): Promise<{
+    input: ReportInput;
+    intent: BrainIntent;
+    careAnswer: string | null;
+    followUpQuestion: string | null;
+  }> {
+    const emergencyCheck =
+      /\b(chest pain|chest tightness|heart attack|breathing trouble|can'?t breathe|cannot breathe|shortness of breath|unconscious|fits|seizure|heavy bleeding)\b|ఛాతీ|శ్వాస|छाती|सांस|छातीत|श्वास/i.test(
+        `${raw} ${englishVersion ?? ""}`
+      );
+    const personalCheck =
+      /\b(i'?m getting|i have|my |what should i do|what to do|home care|how to treat|hurts|pain|ache|knee|joint|back pain|headache|swelling|burn|sprain)\b/i.test(
+        `${raw} ${englishVersion ?? ""}`
+      );
+
     if (sarvamLive && raw.trim()) {
       setVoiceBusy("Analyzing with Sarvam 105B Brain…");
       try {
@@ -246,65 +262,153 @@ export function ReportTab({
         if (typeof res.extracted.severity === "boolean") {
           brainFields.severity = res.extracted.severity;
         }
-        return applyParsedFields(
+        const displayNote = res.careAnswer ?? res.reasoning;
+        const input = applyParsedFields(
           raw,
           englishVersion,
           brainFields,
           channel,
-          res.reasoning,
+          displayNote,
           res.followUpQuestion
         );
+        return {
+          input,
+          intent: emergencyCheck ? "emergency" : res.intent,
+          careAnswer: res.careAnswer,
+          followUpQuestion: res.followUpQuestion,
+        };
       } catch {
         // Fall back gracefully to local multilingual rule parser
       } finally {
         setVoiceBusy(null);
       }
     }
-    return applyParsedFields(raw, englishVersion, null, channel, null, null);
+
+    if (emergencyCheck) {
+      const emReply =
+        "Emergency. Sit down. Do not walk. Call 108 now. Tell the ambulance your age, the problem, your village, a landmark, and your phone number.";
+      const input = applyParsedFields(raw, englishVersion, null, channel, emReply, null);
+      return { input, intent: "emergency", careAnswer: emReply, followUpQuestion: null };
+    }
+
+    if (personalCheck) {
+      const care = /knee|joint|leg|ankle|swelling/i.test(`${raw} ${englishVersion ?? ""}`)
+        ? "Rest the knee and avoid heavy strain. You can try a cloth-wrapped ice pack for swelling or a warm compress for stiffness, with gentle movement when comfortable. Please see a doctor or PHC if there is strong swelling, fever, numbness, or you cannot walk."
+        : "Rest, drink clean water or ORS, and avoid heavy strain. Please visit a doctor or your nearest PHC if symptoms worsen, last more than a couple of days, or come with fever or severe pain.";
+      const optionalFollow =
+        "Optional: if others in your village have this too, you can share your village name and how many people.";
+      const input = applyParsedFields(raw, englishVersion, null, channel, care, optionalFollow);
+      return {
+        input,
+        intent: "personal_question",
+        careAnswer: care,
+        followUpQuestion: optionalFollow,
+      };
+    }
+
+    const input = applyParsedFields(raw, englishVersion, null, channel, null, null);
+    return { input, intent: "community_report", careAnswer: null, followUpQuestion: null };
   }
 
-  async function openReadback(input: ReportInput) {
-    if (isEmergencySymptom(input.symptom)) {
+  async function autoSpeakReply(
+    textToSpeak: string,
+    alreadyLocalized: boolean
+  ) {
+    if (!sarvamLive || !textToSpeak.trim()) return;
+    setSpeakingId("readback");
+    try {
+      const targetCode = LANGUAGE_CONFIG[lang].code;
+      let finalText = textToSpeak.trim();
+      if (!alreadyLocalized && targetCode !== "en-IN") {
+        const tr = await translateText(finalText, "en-IN", targetCode);
+        finalText = tr.translated_text;
+      }
+      const tts = await synthesizeSpeech(finalText, targetCode);
+      await playBase64Audio(tts.audioBase64, tts.mimeType);
+    } catch {
+      onToast("Voice reply ready — tap Listen to play audio.");
+    } finally {
+      setSpeakingId(null);
+    }
+  }
+
+  async function openReadback(
+    input: ReportInput,
+    options?: {
+      intent?: BrainIntent;
+      careAnswer?: string | null;
+      followUpQuestion?: string | null;
+      autoSpeak?: boolean;
+    }
+  ) {
+    const intent = options?.intent ?? "community_report";
+    const careAnswer = options?.careAnswer ?? null;
+    const followUp = options?.followUpQuestion ?? null;
+
+    if (intent === "emergency" || isEmergencySymptom(input.symptom)) {
       setPending(null);
-      onEmergencyDetected();
+      onEmergencyDetected(careAnswer ?? undefined);
       return;
     }
 
-    const englishReadback = formatReadbackText(input);
-    const nextKey = `${lang}:${englishReadback}`;
+    const isPersonal = intent === "personal_question" && Boolean(careAnswer);
+    const readbackContent = isPersonal
+      ? `${careAnswer}${followUp ? ` ${followUp}` : ""}`
+      : formatReadbackText(input);
+
+    const nextKey = `${lang}:${readbackContent}`;
     setPending(input);
-    setReadbackText(englishReadback);
+    setReadbackText(readbackContent);
     setReadbackTranslation(null);
 
     const targetCode = LANGUAGE_CONFIG[lang].code;
-    if (sarvamLive && targetCode !== "en-IN") {
+    let localized = readbackContent;
+    let alreadyLocalized = isPersonal || targetCode === "en-IN";
+
+    if (sarvamLive && !alreadyLocalized) {
       try {
-        const res = await translateText(englishReadback, "en-IN", targetCode);
+        const res = await translateText(readbackContent, "en-IN", targetCode);
+        localized = res.translated_text;
+        alreadyLocalized = true;
         setReadbackTranslation({ key: nextKey, text: res.translated_text });
       } catch {
         // Keep English read-back visible if translation fails
       }
+    } else if (isPersonal && targetCode !== "en-IN") {
+      // Already generated in the selected language by Sarvam 105B
+      setReadbackTranslation({ key: nextKey, text: readbackContent });
+    }
+
+    if (options?.autoSpeak !== false && sarvamLive) {
+      void autoSpeakReply(localized, alreadyLocalized);
     }
   }
 
   function runSample(idx: number) {
+    primeMobileAudio();
     const sample = LANGUAGE_CONFIG[lang].samples[idx % 3];
     setText(sample);
     setTranslatedText(null);
     setSourceLang(LANGUAGE_CONFIG[lang].code);
     const input = applyParsedFields(sample, undefined, null, "voice");
-    void openReadback(input);
+    void openReadback(input, { autoSpeak: true });
   }
 
   async function handleExternalExtract(
     raw: string,
     channel: "register" | "phone"
   ) {
+    primeMobileAudio();
     setText(raw);
     setTranslatedText(null);
     setSourceLang("en-IN");
-    const input = await extractWithSarvamBrain(raw, raw, channel);
-    await openReadback(input);
+    const result = await extractWithSarvamBrain(raw, raw, channel);
+    await openReadback(result.input, {
+      intent: result.intent,
+      careAnswer: result.careAnswer,
+      followUpQuestion: result.followUpQuestion,
+      autoSpeak: true,
+    });
   }
 
   function stopRecordingTracks() {
@@ -358,13 +462,24 @@ export function ReportTab({
         setTranslatedText(null);
       }
 
-      const input = await extractWithSarvamBrain(
+      const result = await extractWithSarvamBrain(
         transcript,
         englishVersion,
         "voice"
       );
-      await openReadback(input);
-      onToast("Voice report processed. Please confirm read-back.");
+      await openReadback(result.input, {
+        intent: result.intent,
+        careAnswer: result.careAnswer,
+        followUpQuestion: result.followUpQuestion,
+        autoSpeak: true,
+      });
+      onToast(
+        result.intent === "personal_question"
+          ? "Basic care answer ready — speaking reply now."
+          : result.intent === "emergency"
+            ? "Emergency detected — calling up 108 guidance."
+            : "Voice report processed. Speaking read-back."
+      );
     } catch (err) {
       if (err instanceof SarvamClientError && err.code === "NOT_CONFIGURED") {
         onToast(
@@ -386,6 +501,7 @@ export function ReportTab({
 
   async function handleMicClick() {
     if (voiceBusy) return;
+    primeMobileAudio();
 
     if (isRecording) {
       mediaRecorderRef.current?.stop();
@@ -462,6 +578,7 @@ export function ReportTab({
   }
 
   async function handleUnderstand() {
+    primeMobileAudio();
     let englishVersion = translatedText ?? undefined;
     const raw = text.trim();
 
@@ -478,20 +595,29 @@ export function ReportTab({
       }
     }
 
-    const input = raw
-      ? await extractWithSarvamBrain(raw, englishVersion, "manual")
-      : {
-          village,
-          symptom,
-          people: Math.max(1, Number(people) || 1),
-          houses: Math.max(1, Number(houses) || 1),
-          reporter,
-          context,
-          severity,
-          sourceChannel: "manual" as const,
-        };
+    if (raw) {
+      const result = await extractWithSarvamBrain(raw, englishVersion, "manual");
+      await openReadback(result.input, {
+        intent: result.intent,
+        careAnswer: result.careAnswer,
+        followUpQuestion: result.followUpQuestion,
+        autoSpeak: true,
+      });
+      return;
+    }
 
-    await openReadback(input);
+    const input = {
+      village,
+      symptom,
+      people: Math.max(1, Number(people) || 1),
+      houses: Math.max(1, Number(houses) || 1),
+      reporter,
+      context,
+      severity,
+      sourceChannel: "manual" as const,
+    };
+
+    await openReadback(input, { autoSpeak: true });
   }
 
   async function handleExplainWithBrain() {

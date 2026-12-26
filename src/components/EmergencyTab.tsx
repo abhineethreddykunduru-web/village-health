@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AlertOctagon, BellRing, PhoneCall, Volume2 } from "lucide-react";
 import { LANGUAGE_CONFIG } from "@/lib/data";
 import type { LanguageName } from "@/lib/types";
@@ -13,47 +13,68 @@ import {
 interface EmergencyTabProps {
   lang: LanguageName;
   sarvamLive: boolean | null;
+  autoSpeakTrigger?: number;
+  autoSpeakText?: string | null;
   onToast: (message: string) => void;
 }
 
 const EMERGENCY_SCRIPT =
-  "Sit down. Do not walk. Call 108 now. Tell the ambulance your age, the problem, your village, a landmark, and your phone number. Alert family or the nearby ASHA worker.";
+  "Emergency. Sit down. Do not walk. Call 108 now. Tell the ambulance your age, the problem, your village, a landmark, and your phone number. Alert family or the nearby ASHA worker.";
 
 export function EmergencyTab({
   lang,
   sarvamLive,
+  autoSpeakTrigger = 0,
+  autoSpeakText = null,
   onToast,
 }: EmergencyTabProps) {
   const [speaking, setSpeaking] = useState(false);
+  const lastTriggerRef = useRef(0);
 
-  async function handleSpeak() {
-    if (!sarvamLive) {
-      onToast(
-        "Demo Voice Mode: add SARVAM_API_KEY in .env.local for spoken 108 guidance."
-      );
-      return;
-    }
-    setSpeaking(true);
-    try {
-      const targetCode = LANGUAGE_CONFIG[lang].code;
-      let textToSpeak = EMERGENCY_SCRIPT;
-      if (targetCode !== "en-IN") {
-        const translated = await translateText(
-          EMERGENCY_SCRIPT,
-          "en-IN",
-          targetCode
+  const speakEmergency = useCallback(
+    async (customText?: string | null) => {
+      if (!sarvamLive) {
+        onToast(
+          "Demo Voice Mode: add SARVAM_API_KEY in .env.local for spoken 108 guidance."
         );
-        textToSpeak = translated.translated_text;
+        return;
       }
-      const tts = await synthesizeSpeech(textToSpeak, targetCode);
-      await playBase64Audio(tts.audioBase64, tts.mimeType);
-    } catch (err) {
-      onToast(
-        err instanceof Error ? err.message : "Could not play 108 voice guidance."
-      );
-    } finally {
-      setSpeaking(false);
+      setSpeaking(true);
+      try {
+        const targetCode = LANGUAGE_CONFIG[lang].code;
+        let textToSpeak = customText?.trim() || EMERGENCY_SCRIPT;
+        if (!customText && targetCode !== "en-IN") {
+          const translated = await translateText(
+            EMERGENCY_SCRIPT,
+            "en-IN",
+            targetCode
+          );
+          textToSpeak = translated.translated_text;
+        }
+        const tts = await synthesizeSpeech(textToSpeak, targetCode);
+        await playBase64Audio(tts.audioBase64, tts.mimeType);
+      } catch (err) {
+        onToast(
+          err instanceof Error
+            ? err.message
+            : "Could not play 108 voice guidance. Tap Listen."
+        );
+      } finally {
+        setSpeaking(false);
+      }
+    },
+    [lang, onToast, sarvamLive]
+  );
+
+  useEffect(() => {
+    if (autoSpeakTrigger > 0 && autoSpeakTrigger !== lastTriggerRef.current) {
+      lastTriggerRef.current = autoSpeakTrigger;
+      void speakEmergency(autoSpeakText);
     }
+  }, [autoSpeakTrigger, autoSpeakText, speakEmergency]);
+
+  function handleSpeak() {
+    void speakEmergency(autoSpeakText);
   }
 
   return (

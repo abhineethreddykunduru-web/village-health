@@ -25,6 +25,8 @@ interface BrainBody {
 }
 
 interface ExtractedJson {
+  intent?: string | null;
+  careAnswer?: string | null;
   village?: string | null;
   symptom?: string | null;
   people?: number | null;
@@ -34,6 +36,15 @@ interface ExtractedJson {
   reasoning?: string | null;
   followUpQuestion?: string | null;
 }
+
+const EMERGENCY_TEXT_RE =
+  /\b(chest pain|chest tightness|heart attack|can'?t breathe|cannot breathe|breathing trouble|shortness of breath|unconscious|fits|seizure|heavy bleeding|stroke)\b|ఛాతీ|శ్వాస|छाती|सांस|छातीत|श्वास/i;
+
+const PERSONAL_CARE_RE =
+  /\b(i'?m getting|i have|my |what should i do|what to do|home care|how to treat|hurts|pain|ache|knee|joint|back pain|headache|swelling|burn|sprain)\b/i;
+
+const EMERGENCY_REPLY =
+  "Emergency. Sit down. Do not walk. Call 108 now. Tell the ambulance your age, the problem, your village, a landmark, and your phone number.";
 
 function stripCodeFences(raw: string): string {
   const trimmed = raw.trim();
@@ -88,18 +99,26 @@ export async function POST(req: Request) {
   const systemPrompt =
     mode === "extract"
       ? [
-          "You are the Village Health structured signal extraction assistant.",
-          "Extract ONLY factual disease-signal fields from the user's report or register text.",
+          "You are the Village Health voice assistant for both personal basic-care questions and village disease early-alert reports.",
+          "First classify the user's message into one intent:",
+          '- "emergency": chest pain, breathing trouble, heart attack, fits/seizure, confusion, unconscious, heavy bleeding, or stroke.',
+          '- "personal_question": a person describing their own symptom or asking what to do (e.g. knee pain, joint pain, headache, stomach ache, cough, mild fever, swelling).',
+          '- "community_report": reporting multiple sick people or houses in a village (or a register/sub-centre entry).',
           "Return ONLY a valid JSON object with these keys:",
-          `{"village": one of [${VILLAGES.map((v) => `"${v.name}"`).join(", ")}] or null,`,
+          '{"intent": "emergency" | "personal_question" | "community_report",',
+          `"careAnswer": string in ${language} or null. REQUIRED if intent is "personal_question" or "emergency".`,
+          '  - For "emergency": calm urgent steps (sit down, do not walk, call 108 now, tell ambulance age/problem/village/landmark/phone).',
+          '  - For "personal_question": give 2-3 short, practical basic-care sentences FIRST (for example knee/joint pain: rest, ice pack wrapped in cloth or warm compress, gentle movement when comfortable, avoid heavy strain, and see a doctor/PHC if severe swelling, cannot walk, numbness, or fever; for fever/diarrhoea: rest, clean water/ORS, light food, PHC if worsening).',
+          `  - For "community_report": null.`,
+          `"village": one of [${VILLAGES.map((v) => `"${v.name}"`).join(", ")}] or null,`,
           `"symptom": one of [${SYMPTOMS.map((s) => `"${s}"`).join(", ")}] or null,`,
           '"people": integer >= 1 or null,',
           '"houses": integer >= 1 or null,',
           `"context": one of [${CONTEXTS.map((c) => `"${c}"`).join(", ")}] or null,`,
-          '"severity": boolean (true only if blood in stool, fits, confusion, child not drinking, or death is mentioned),',
-          '"reasoning": one short plain-language sentence explaining what signal facts were found (in English),',
-          `"followUpQuestion": one short question in ${language} if key info (like village, people, or houses) is missing, else null}.`,
-          "STRICT SAFETY RULES: Never diagnose a disease. Never name any medicine or drug. Never suggest a dose. Never promise a cure.",
+          '"severity": boolean (true only if blood in stool, fits, confusion, child not drinking, chest pain, breathing trouble, or death is mentioned),',
+          '"reasoning": one short plain-language sentence in English summarizing what was understood,',
+          `"followUpQuestion": one short OPTIONAL sentence in ${language}. For "personal_question", ONLY AFTER answering in careAnswer, gently ask if others in their village have the same issue and optionally share village name and count. For "emergency", null. For "community_report", ask only for missing village/people/houses if missing, else null}.`,
+          "STRICT SAFETY RULES: Never diagnose a disease. Never name ANY medicine, tablet, painkiller, syrup, antibiotic, or drug. Never suggest ANY dose. Never promise a cure.",
         ].join(" ")
       : mode === "summarize_note"
         ? [
@@ -170,21 +189,60 @@ export async function POST(req: Request) {
         );
       }
 
+      const textIsEmergency =
+        EMERGENCY_TEXT_RE.test(text) ||
+        parsed.symptom === "Chest pain" ||
+        parsed.symptom === "Breathing trouble";
+      const hasMultiPerson =
+        (typeof parsed.people === "number" && parsed.people >= 2) ||
+        (typeof parsed.houses === "number" && parsed.houses >= 2);
+      const intent: "emergency" | "personal_question" | "community_report" =
+        textIsEmergency || parsed.intent === "emergency"
+          ? "emergency"
+          : parsed.intent === "personal_question" ||
+              (!hasMultiPerson && PERSONAL_CARE_RE.test(text))
+            ? "personal_question"
+            : "community_report";
+
+      const rawCare =
+        typeof parsed.careAnswer === "string" ? parsed.careAnswer.trim() : "";
+      let safeCareAnswer: string | null =
+        rawCare && checkHealthTextSafety(rawCare).safe
+          ? rawCare.slice(0, 500)
+          : null;
+
+      if (intent === "emergency" && !safeCareAnswer) {
+        safeCareAnswer = EMERGENCY_REPLY;
+      } else if (intent === "personal_question" && !safeCareAnswer) {
+        safeCareAnswer = /knee|joint|leg|ankle|swelling/i.test(text)
+          ? "Rest the knee and avoid heavy strain. You can try a cloth-wrapped ice pack for swelling or a warm compress for stiffness, with gentle movement when comfortable. Please see a doctor or PHC if there is strong swelling, fever, numbness, or you cannot walk."
+          : "Rest, drink clean water or ORS, and avoid heavy strain. Please visit a doctor or your nearest PHC if symptoms worsen, last more than a couple of days, or come with fever or severe pain.";
+      }
+
       const safeReasoning =
         typeof parsed.reasoning === "string" &&
         checkHealthTextSafety(parsed.reasoning).safe
           ? parsed.reasoning.slice(0, 260)
           : null;
 
-      const safeQuestion =
+      let safeQuestion =
         typeof parsed.followUpQuestion === "string" &&
         checkHealthTextSafety(parsed.followUpQuestion).safe
           ? parsed.followUpQuestion.slice(0, 220)
           : null;
 
+      if (intent === "emergency") {
+        safeQuestion = null;
+      } else if (intent === "personal_question" && !safeQuestion) {
+        safeQuestion =
+          "Optional: if others in your village have this too, you can share your village name and how many people.";
+      }
+
       return NextResponse.json({
         model: SARVAM_BRAIN_MODEL,
         mode,
+        intent,
+        careAnswer: safeCareAnswer,
         extracted: {
           village:
             parsed.village && ALLOWED_VILLAGES.has(parsed.village)
@@ -213,7 +271,11 @@ export async function POST(req: Request) {
               ? parsed.context
               : null,
           severity:
-            typeof parsed.severity === "boolean" ? parsed.severity : null,
+            intent === "emergency"
+              ? true
+              : typeof parsed.severity === "boolean"
+                ? parsed.severity
+                : null,
         },
         reasoning: safeReasoning,
         followUpQuestion: safeQuestion,

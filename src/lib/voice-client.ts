@@ -5,8 +5,15 @@ import type {
   Symptom,
 } from "./types";
 
+export type BrainIntent =
+  | "emergency"
+  | "personal_question"
+  | "community_report";
+
 export interface BrainExtractResult {
   model: string;
+  intent: BrainIntent;
+  careAnswer: string | null;
   extracted: {
     village: string | null;
     symptom: Symptom | null;
@@ -322,11 +329,38 @@ export async function synthesizeSpeech(
 let activeAudio: HTMLAudioElement | null = null;
 let activeAudioUrl: string | null = null;
 
+// Tiny 1-sample silent WAV used to unlock mobile autoplay inside a click/tap gesture.
+const SILENT_WAV_DATA_URL =
+  "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
+
+export function primeMobileAudio(): void {
+  if (typeof window === "undefined") return;
+  try {
+    if (!activeAudio) {
+      activeAudio = new Audio();
+      activeAudio.preload = "auto";
+      activeAudio.setAttribute("playsinline", "true");
+    }
+    activeAudio.src = SILENT_WAV_DATA_URL;
+    activeAudio.volume = 0;
+    const p = activeAudio.play();
+    if (p) {
+      p.then(() => {
+        activeAudio?.pause();
+        if (activeAudio) activeAudio.volume = 1;
+      }).catch(() => {
+        if (activeAudio) activeAudio.volume = 1;
+      });
+    }
+  } catch {
+    // Best-effort gesture unlock
+  }
+}
+
 function stopActiveAudio() {
   if (activeAudio) {
     activeAudio.pause();
-    activeAudio.src = "";
-    activeAudio = null;
+    activeAudio.volume = 1;
   }
   if (activeAudioUrl) {
     URL.revokeObjectURL(activeAudioUrl);
@@ -349,8 +383,9 @@ export function playBase64Audio(
       const cleanMime = mimeType.split(";")[0].trim() || "audio/wav";
       const blob = new Blob([bytes], { type: cleanMime });
       const url = URL.createObjectURL(blob);
-      const audio = new Audio();
+      const audio = activeAudio ?? new Audio();
       audio.src = url;
+      audio.volume = 1;
       audio.preload = "auto";
       audio.setAttribute("playsinline", "true");
       activeAudio = audio;
@@ -360,9 +395,6 @@ export function playBase64Audio(
         if (activeAudioUrl === url) {
           URL.revokeObjectURL(url);
           activeAudioUrl = null;
-        }
-        if (activeAudio === audio) {
-          activeAudio = null;
         }
       };
 
@@ -416,6 +448,8 @@ export async function analyzeWithBrain(
     error?: string;
     code?: string;
     model?: string;
+    intent?: BrainIntent;
+    careAnswer?: string | null;
     extracted?: BrainExtractResult["extracted"];
     reasoning?: string | null;
     followUpQuestion?: string | null;
@@ -431,6 +465,8 @@ export async function analyzeWithBrain(
 
   return {
     model: data.model ?? "sarvam-105b",
+    intent: data.intent ?? "community_report",
+    careAnswer: data.careAnswer ?? null,
     extracted: data.extracted,
     reasoning: data.reasoning ?? null,
     followUpQuestion: data.followUpQuestion ?? null,
