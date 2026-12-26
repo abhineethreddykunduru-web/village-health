@@ -59,3 +59,12 @@ Without `SARVAM_API_KEY`, the app automatically runs in **Demo Voice Mode** usin
 - Synthetic demo data only; not a medical device and not a replacement for government IDSP or qualified clinical care.
 - **No medicine names, no doses, no cure promises.** Basic care guidance only — water/ORS, rest, and PHC or 108 for danger signs.
 - For severe or emergency symptoms (chest pain, breathing trouble, fits, confusion, heavy bleeding), call **108** immediately.
+
+## Day 2 update (26 Dec)
+
+- Voice reply verified working in multiple languages (Telugu, Hindi, Marathi, English).
+- Mobile audio format fix for phone browsers.
+- Checkpoint 2 submitted.
+
+
+
