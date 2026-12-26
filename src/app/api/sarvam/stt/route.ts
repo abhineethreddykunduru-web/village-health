@@ -20,6 +20,54 @@ const ALLOWED_MODES = new Set([
   "codemix",
 ]);
 
+const MIME_MAP: Record<string, { mime: string; ext: string }> = {
+  "audio/webm": { mime: "audio/webm", ext: "webm" },
+  "video/webm": { mime: "audio/webm", ext: "webm" },
+  "audio/ogg": { mime: "audio/ogg", ext: "ogg" },
+  "audio/opus": { mime: "audio/ogg", ext: "ogg" },
+  "audio/mp4": { mime: "audio/mp4", ext: "mp4" },
+  "audio/x-m4a": { mime: "audio/mp4", ext: "m4a" },
+  "audio/m4a": { mime: "audio/mp4", ext: "m4a" },
+  "video/mp4": { mime: "audio/mp4", ext: "mp4" },
+  "audio/wav": { mime: "audio/wav", ext: "wav" },
+  "audio/x-wav": { mime: "audio/wav", ext: "wav" },
+  "audio/wave": { mime: "audio/wav", ext: "wav" },
+  "audio/mpeg": { mime: "audio/mpeg", ext: "mp3" },
+  "audio/mp3": { mime: "audio/mpeg", ext: "mp3" },
+  "audio/flac": { mime: "audio/flac", ext: "flac" },
+  "audio/aac": { mime: "audio/aac", ext: "aac" },
+};
+
+const EXT_FALLBACK: Record<string, { mime: string; ext: string }> = {
+  webm: { mime: "audio/webm", ext: "webm" },
+  ogg: { mime: "audio/ogg", ext: "ogg" },
+  opus: { mime: "audio/ogg", ext: "ogg" },
+  mp4: { mime: "audio/mp4", ext: "mp4" },
+  m4a: { mime: "audio/mp4", ext: "m4a" },
+  wav: { mime: "audio/wav", ext: "wav" },
+  mp3: { mime: "audio/mpeg", ext: "mp3" },
+  flac: { mime: "audio/flac", ext: "flac" },
+  aac: { mime: "audio/aac", ext: "aac" },
+};
+
+function normalizeUploadAudio(
+  rawMime: string,
+  filename: string
+): { mime: string; filename: string } {
+  // Strip MIME parameters such as ";codecs=opus" which Sarvam Saaras rejects.
+  const baseMime = (rawMime || "").split(";")[0].trim().toLowerCase();
+  const mapped = MIME_MAP[baseMime];
+  if (mapped) {
+    return { mime: mapped.mime, filename: `report.${mapped.ext}` };
+  }
+  const extMatch = filename.toLowerCase().match(/\.([a-z0-9]+)$/);
+  const extMapped = extMatch ? EXT_FALLBACK[extMatch[1]] : undefined;
+  if (extMapped) {
+    return { mime: extMapped.mime, filename: `report.${extMapped.ext}` };
+  }
+  return { mime: "audio/webm", filename: "report.webm" };
+}
+
 export async function POST(req: Request) {
   const apiKey = getSarvamApiKey();
   if (!apiKey) {
@@ -67,9 +115,15 @@ export async function POST(req: Request) {
   const rawMode = String(formData.get("mode") ?? "transcribe").trim();
   const mode = ALLOWED_MODES.has(rawMode) ? rawMode : "transcribe";
 
+  // Strip codecs/parameters (e.g. "audio/webm;codecs=opus" -> "audio/webm")
+  // and create a clean Blob so upstream multipart headers are accepted by Saaras.
+  const normalized = normalizeUploadAudio(audio.type, audio.name || "report.webm");
+  const cleanBytes = await audio.arrayBuffer();
+  const cleanBlob = new Blob([cleanBytes], { type: normalized.mime });
+
   // Build a fresh upstream FormData so only validated fields are forwarded.
   const upstreamForm = new FormData();
-  upstreamForm.append("file", audio, audio.name || "report.webm");
+  upstreamForm.append("file", cleanBlob, normalized.filename);
   upstreamForm.append("model", SARVAM_STT_MODEL);
   upstreamForm.append("mode", mode);
   upstreamForm.append("language_code", languageCode);
@@ -99,6 +153,7 @@ export async function POST(req: Request) {
       transcript: typeof data.transcript === "string" ? data.transcript : "",
       language_code: data.language_code ?? null,
       request_id: data.request_id ?? null,
+      audio_mime: normalized.mime,
     });
   } catch (err) {
     const isTimeout =

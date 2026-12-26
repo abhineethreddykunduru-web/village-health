@@ -69,13 +69,136 @@ export async function fetchSarvamStatus(): Promise<boolean> {
   }
 }
 
+export function normalizeRecordingMime(
+  rawMime: string,
+  fallbackExt = "webm"
+): { mimeType: string; extension: string } {
+  // Always strip ";codecs=opus" etc. before attaching to FormData / Blob.
+  const base = (rawMime || "").split(";")[0].trim().toLowerCase();
+  switch (base) {
+    case "audio/webm":
+    case "video/webm":
+      return { mimeType: "audio/webm", extension: "webm" };
+    case "audio/ogg":
+    case "audio/opus":
+      return { mimeType: "audio/ogg", extension: "ogg" };
+    case "audio/mp4":
+    case "audio/m4a":
+    case "audio/x-m4a":
+    case "video/mp4":
+      return { mimeType: "audio/mp4", extension: "m4a" };
+    case "audio/wav":
+    case "audio/x-wav":
+    case "audio/wave":
+      return { mimeType: "audio/wav", extension: "wav" };
+    case "audio/mpeg":
+    case "audio/mp3":
+      return { mimeType: "audio/mpeg", extension: "mp3" };
+    case "audio/aac":
+      return { mimeType: "audio/aac", extension: "aac" };
+    default:
+      return {
+        mimeType: fallbackExt === "m4a" ? "audio/mp4" : "audio/webm",
+        extension: fallbackExt,
+      };
+  }
+}
+
+function encodeMonoPcmWav(samples: Float32Array, sampleRate: number): Blob {
+  const numChannels = 1;
+  const bytesPerSample = 2;
+  const dataSize = samples.length * bytesPerSample;
+  const buffer = new ArrayBuffer(44 + dataSize);
+  const view = new DataView(buffer);
+
+  const writeString = (offset: number, value: string) => {
+    for (let i = 0; i < value.length; i++) {
+      view.setUint8(offset + i, value.charCodeAt(i));
+    }
+  };
+
+  writeString(0, "RIFF");
+  view.setUint32(4, 36 + dataSize, true);
+  writeString(8, "WAVE");
+  writeString(12, "fmt ");
+  view.setUint32(16, 16, true); // PCM chunk size
+  view.setUint16(20, 1, true); // PCM format
+  view.setUint16(22, numChannels, true);
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * numChannels * bytesPerSample, true);
+  view.setUint16(32, numChannels * bytesPerSample, true);
+  view.setUint16(34, 16, true); // bits per sample
+  writeString(36, "data");
+  view.setUint32(40, dataSize, true);
+
+  let offset = 44;
+  for (let i = 0; i < samples.length; i++) {
+    const s = Math.max(-1, Math.min(1, samples[i]));
+    view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+    offset += 2;
+  }
+
+  return new Blob([buffer], { type: "audio/wav" });
+}
+
+/**
+ * Converts recorded browser audio (WebM/Opus, OGG/Opus, MP4/AAC) into a clean
+ * 16 kHz mono 16-bit PCM WAV blob so Sarvam Saaras accepts every device cleanly.
+ */
+export async function convertAudioBlobToWav(blob: Blob): Promise<Blob | null> {
+  if (typeof window === "undefined") return null;
+  const AudioCtx =
+    window.AudioContext ||
+    (window as unknown as { webkitAudioContext?: typeof AudioContext })
+      .webkitAudioContext;
+  if (!AudioCtx || typeof OfflineAudioContext === "undefined") return null;
+
+  let decodeCtx: AudioContext | null = null;
+  try {
+    const arrayBuffer = await blob.arrayBuffer();
+    decodeCtx = new AudioCtx();
+    const decoded = await decodeCtx.decodeAudioData(arrayBuffer.slice(0));
+
+    const targetRate = 16000;
+    const frameCount = Math.max(1, Math.ceil(decoded.duration * targetRate));
+    const offline = new OfflineAudioContext(1, frameCount, targetRate);
+    const source = offline.createBufferSource();
+    source.buffer = decoded;
+    source.connect(offline.destination);
+    source.start(0);
+    const rendered = await offline.startRendering();
+    return encodeMonoPcmWav(rendered.getChannelData(0), targetRate);
+  } catch {
+    return null;
+  } finally {
+    await decodeCtx?.close().catch(() => {});
+  }
+}
+
 export async function transcribeAudio(
   audioBlob: Blob,
   languageCode: SarvamLangCode | "unknown",
   filename: string
 ): Promise<SttResponse> {
+  // Always strip ";codecs=..." first so mobile containers never pass invalid MIME types.
+  const extFromName = filename.split(".").pop() || "webm";
+  const cleanInfo = normalizeRecordingMime(audioBlob.type, extFromName);
+  let uploadBlob = new Blob([await audioBlob.arrayBuffer()], {
+    type: cleanInfo.mimeType,
+  });
+  let uploadName = `village-report.${cleanInfo.extension}`;
+
+  // Prefer clean 16 kHz mono PCM WAV for cross-browser (iOS/Android/Desktop) compatibility.
+  if (cleanInfo.mimeType !== "audio/wav") {
+    const wavBlob = await convertAudioBlobToWav(uploadBlob);
+    if (wavBlob && wavBlob.size > 44) {
+      uploadBlob = wavBlob;
+      uploadName = "village-report.wav";
+    }
+  }
+
   const form = new FormData();
-  form.append("file", audioBlob, filename);
+  form.append("file", uploadBlob, uploadName);
   form.append("language_code", languageCode);
   form.append("mode", "transcribe");
 
@@ -196,15 +319,68 @@ export async function synthesizeSpeech(
   };
 }
 
+let activeAudio: HTMLAudioElement | null = null;
+let activeAudioUrl: string | null = null;
+
+function stopActiveAudio() {
+  if (activeAudio) {
+    activeAudio.pause();
+    activeAudio.src = "";
+    activeAudio = null;
+  }
+  if (activeAudioUrl) {
+    URL.revokeObjectURL(activeAudioUrl);
+    activeAudioUrl = null;
+  }
+}
+
 export function playBase64Audio(
   base64: string,
   mimeType = "audio/wav"
 ): Promise<void> {
   return new Promise((resolve, reject) => {
-    const audio = new Audio(`data:${mimeType};base64,${base64}`);
-    audio.onended = () => resolve();
-    audio.onerror = () => reject(new Error("Could not play generated audio."));
-    audio.play().catch(reject);
+    try {
+      stopActiveAudio();
+      const binary = atob(base64);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) {
+        bytes[i] = binary.charCodeAt(i);
+      }
+      const cleanMime = mimeType.split(";")[0].trim() || "audio/wav";
+      const blob = new Blob([bytes], { type: cleanMime });
+      const url = URL.createObjectURL(blob);
+      const audio = new Audio();
+      audio.src = url;
+      audio.preload = "auto";
+      audio.setAttribute("playsinline", "true");
+      activeAudio = audio;
+      activeAudioUrl = url;
+
+      const cleanup = () => {
+        if (activeAudioUrl === url) {
+          URL.revokeObjectURL(url);
+          activeAudioUrl = null;
+        }
+        if (activeAudio === audio) {
+          activeAudio = null;
+        }
+      };
+
+      audio.onended = () => {
+        cleanup();
+        resolve();
+      };
+      audio.onerror = () => {
+        cleanup();
+        reject(new Error("Could not play generated audio."));
+      };
+      audio.play().catch((err) => {
+        cleanup();
+        reject(err);
+      });
+    } catch (err) {
+      reject(err);
+    }
   });
 }
 

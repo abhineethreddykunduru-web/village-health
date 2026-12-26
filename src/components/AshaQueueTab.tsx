@@ -21,6 +21,7 @@ import type {
   LanguageName,
 } from "@/lib/types";
 import {
+  normalizeRecordingMime,
   pickAudioMimeType,
   playBase64Audio,
   SarvamClientError,
@@ -181,14 +182,17 @@ export function AshaQueueTab({
       };
 
       recorder.onstop = () => {
-        const finalMime = recorder.mimeType || mimeType || "audio/webm";
-        const blob = new Blob(chunksRef.current, { type: finalMime });
+        const clean = normalizeRecordingMime(
+          recorder.mimeType || mimeType || "audio/webm",
+          extension
+        );
+        const blob = new Blob(chunksRef.current, { type: clean.mimeType });
         chunksRef.current = [];
         streamRef.current?.getTracks().forEach((t) => t.stop());
         streamRef.current = null;
         setDictatingId(null);
         if (blob.size > 0) {
-          void processNoteBlob(report.id, blob, extension);
+          void processNoteBlob(report.id, blob, clean.extension);
         }
       };
 

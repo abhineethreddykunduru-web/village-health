@@ -44,6 +44,7 @@ import type {
 import {
   analyzeWithBrain,
   explainSignalWithBrain,
+  normalizeRecordingMime,
   pickAudioMimeType,
   playBase64Audio,
   SarvamClientError,
@@ -428,12 +429,15 @@ export function ReportTab({
       };
 
       recorder.onstop = () => {
-        const finalMime = recorder.mimeType || mimeType || "audio/webm";
-        const blob = new Blob(chunksRef.current, { type: finalMime });
+        const clean = normalizeRecordingMime(
+          recorder.mimeType || mimeType || "audio/webm",
+          extension
+        );
+        const blob = new Blob(chunksRef.current, { type: clean.mimeType });
         chunksRef.current = [];
         stopRecordingTracks();
         if (blob.size > 0) {
-          void processRecordedAudio(blob, extension);
+          void processRecordedAudio(blob, clean.extension);
         }
       };
 
@@ -634,10 +638,10 @@ export function ReportTab({
           aria-label="Report input channel"
         >
           {[
-            { id: "voice" as const, label: "Voice Mic", icon: Mic },
-            { id: "register" as const, label: "Register Photo", icon: FileText },
-            { id: "phone" as const, label: "Phone Agent", icon: PhoneIncoming },
-          ].map(({ id, label, icon: Icon }) => {
+            { id: "voice" as const, label: "Voice Mic", shortLabel: "Voice", icon: Mic },
+            { id: "register" as const, label: "Register Photo", shortLabel: "Register", icon: FileText },
+            { id: "phone" as const, label: "Phone Agent", shortLabel: "Phone", icon: PhoneIncoming },
+          ].map(({ id, label, shortLabel, icon: Icon }) => {
             const active = inputMode === id;
             return (
               <button
@@ -653,7 +657,8 @@ export function ReportTab({
                 }`}
               >
                 <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span className="truncate">{label}</span>
+                <span className="sm:hidden">{shortLabel}</span>
+                <span className="hidden truncate sm:inline">{label}</span>
               </button>
             );
           })}
