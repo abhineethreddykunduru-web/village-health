@@ -23,10 +23,10 @@ export function Header({ lang, onLangChange, sarvamLive }: HeaderProps) {
               <Mic className="h-5 w-5" aria-hidden="true" />
             </span>
             <div>
-              <h1 className="m-0 text-xl font-black leading-tight tracking-[-0.025em] text-[#1A261E] sm:text-2xl">
+              <h1 className="m-0 text-2xl font-black leading-tight tracking-[-0.025em] text-[#131F17] sm:text-[28px]">
                 Village <span className="text-[#165A38]">Health</span>
               </h1>
-              <p className="m-0 text-xs font-medium text-[#566458] sm:text-sm">
+              <p className="m-0 text-sm font-semibold text-[#38463A] sm:text-[15px]">
                 {t.subtitle}
               </p>
             </div>
@@ -41,7 +41,7 @@ export function Header({ lang, onLangChange, sarvamLive }: HeaderProps) {
         </div>
 
         <div className="hidden shrink-0 items-center gap-2 sm:flex">
-          <span className="hidden rounded-full border border-[#DDD5C4] bg-white px-3 py-1 text-[10px] font-bold tracking-wide text-[#4A594C] lg:inline-flex">
+          <span className="hidden rounded-full border border-[#DDD5C4] bg-white px-3 py-1 text-[10px] font-bold tracking-wide text-[#2F3E32] lg:inline-flex">
             Saaras · 105B · Prism · Bulbul · Mayura
           </span>
           <VoiceStatusBadge lang={lang} sarvamLive={sarvamLive} />
@@ -65,10 +65,10 @@ export function Header({ lang, onLangChange, sarvamLive }: HeaderProps) {
                 key={name}
                 type="button"
                 onClick={() => onLangChange(name)}
-                className={`min-h-9 shrink-0 rounded-full border px-3.5 py-1.5 text-sm font-bold transition active:scale-[0.96] ${
+                className={`min-h-11 shrink-0 rounded-full border px-4 py-2 text-[15px] font-extrabold transition active:scale-[0.96] ${
                   active
                     ? "border-[#165A38] bg-[#165A38] text-[#F7F3EA] shadow-sm"
-                    : "border-[#D6CEBC] bg-white text-[#2B3A2F] hover:border-[#B4D1BD] hover:bg-[#EAF3EC]"
+                    : "border-[#D6CEBC] bg-white text-[#1F2E22] hover:border-[#B4D1BD] hover:bg-[#EAF3EC]"
                 }`}
               >
                 {meta.nativeLabel}
@@ -95,7 +95,7 @@ function VoiceStatusBadge({
   if (sarvamLive === null) {
     return (
       <span
-        className={`inline-flex items-center gap-1 rounded-full border border-[#D6CEBC] bg-[#F0EBE0] text-[#566458] ${
+        className={`inline-flex items-center gap-1 rounded-full border border-[#D6CEBC] bg-[#F0EBE0] text-[#38463A] ${
           compact ? "px-2 py-0.5 text-[10px]" : "px-2.5 py-1 text-[11px]"
         } font-bold`}
       >

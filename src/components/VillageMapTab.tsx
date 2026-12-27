@@ -73,10 +73,10 @@ export function VillageMapTab({ lang, reports }: VillageMapTabProps) {
     <section className="vh-card p-5 sm:p-6">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="m-0 text-xl font-black tracking-[-0.02em] text-[#1A261E]">
+          <h2 className="m-0 text-2xl font-black tracking-[-0.02em] text-[#131F17]">
             {t.map.title}
           </h2>
-          <p className="m-0 mt-0.5 text-xs text-[#566458]">{t.map.subtitle}</p>
+          <p className="m-0 mt-0.5 text-sm font-semibold text-[#38463A]">{t.map.subtitle}</p>
         </div>
         <span className="rounded-full border border-[#B4D1BD] bg-[#E6F1E9] px-3 py-1 text-[11px] font-extrabold text-[#145032]">
           {t.map.privacyPill}
@@ -116,7 +116,7 @@ export function VillageMapTab({ lang, reports }: VillageMapTabProps) {
                   dx="0"
                   dy="2"
                   stdDeviation="2.5"
-                  floodColor="#1A261E"
+                  floodColor="#131F17"
                   floodOpacity="0.22"
                 />
               </filter>
@@ -297,7 +297,7 @@ export function VillageMapTab({ lang, reports }: VillageMapTabProps) {
               const isSelected = selected === village.name;
               const radius = 14 + Math.min(stat.people, 9);
               const color = atlasTierColor(stat.tier);
-              const pillWidth = Math.max(66, village.name.length * 6.8 + 14);
+              const pillWidth = Math.max(82, village.name.length * 8.2 + 18);
 
               return (
                 <g
@@ -330,7 +330,7 @@ export function VillageMapTab({ lang, reports }: VillageMapTabProps) {
                       cy={village.y}
                       r={radius + 9}
                       fill="none"
-                      stroke="#1A261E"
+                      stroke="#131F17"
                       strokeWidth="1.8"
                       strokeDasharray="4 3"
                     />
@@ -356,20 +356,20 @@ export function VillageMapTab({ lang, reports }: VillageMapTabProps) {
                   </text>
                   <rect
                     x={village.x - pillWidth / 2}
-                    y={village.y + radius + 5}
+                    y={village.y + radius + 4}
                     width={pillWidth}
-                    height="17"
-                    rx="8.5"
+                    height="21"
+                    rx="10.5"
                     fill="#FFFFFF"
-                    stroke={isSelected ? color : "#C8BEA7"}
-                    strokeWidth={isSelected ? "1.4" : "0.9"}
+                    stroke={isSelected ? color : "#9BA89D"}
+                    strokeWidth={isSelected ? "2" : "1.2"}
                   />
                   <text
                     x={village.x}
-                    y={village.y + radius + 16.5}
-                    fill="#1A261E"
-                    fontSize="9.5"
-                    fontWeight="800"
+                    y={village.y + radius + 18.5}
+                    fill="#131F17"
+                    fontSize="11.5"
+                    fontWeight="900"
                     textAnchor="middle"
                   >
                     {village.name}
@@ -385,10 +385,10 @@ export function VillageMapTab({ lang, reports }: VillageMapTabProps) {
           <div>
             <div className="flex items-start justify-between gap-2">
               <div>
-                <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#566458]">
+                <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#38463A]">
                   {t.map.selectedVillage}
                 </div>
-                <h3 className="m-0 mt-0.5 text-lg font-black text-[#1A261E]">
+                <h3 className="m-0 mt-0.5 text-2xl font-black tracking-tight text-[#131F17]">
                   {selectedVillage.name}
                 </h3>
                 <div className="mt-0.5 flex items-center gap-1 text-xs font-semibold text-[#1D4E5F]">
@@ -410,30 +410,30 @@ export function VillageMapTab({ lang, reports }: VillageMapTabProps) {
                   className="mx-auto h-3.5 w-3.5 text-[#165A38]"
                   aria-hidden="true"
                 />
-                <div className="mt-1 text-lg font-black tabular-nums text-[#1A261E]">
+                <div className="mt-1 text-lg font-black tabular-nums text-[#131F17]">
                   {selectedStat.people}
                 </div>
-                <div className="text-[10px] text-[#566458]">{t.map.people}</div>
+                <div className="text-[10px] text-[#38463A]">{t.map.people}</div>
               </div>
               <div className="rounded-xl border border-[#DDD5C4] bg-white p-2">
                 <Building2
                   className="mx-auto h-3.5 w-3.5 text-[#1D4E5F]"
                   aria-hidden="true"
                 />
-                <div className="mt-1 text-lg font-black tabular-nums text-[#1A261E]">
+                <div className="mt-1 text-lg font-black tabular-nums text-[#131F17]">
                   {selectedStat.houses}
                 </div>
-                <div className="text-[10px] text-[#566458]">{t.map.houses}</div>
+                <div className="text-[10px] text-[#38463A]">{t.map.houses}</div>
               </div>
               <div className="rounded-xl border border-[#DDD5C4] bg-white p-2">
                 <ShieldAlert
                   className="mx-auto h-3.5 w-3.5 text-[#B45309]"
                   aria-hidden="true"
                 />
-                <div className="mt-1 text-lg font-black tabular-nums text-[#1A261E]">
+                <div className="mt-1 text-lg font-black tabular-nums text-[#131F17]">
                   {selectedStat.reporters}
                 </div>
-                <div className="text-[10px] text-[#566458]">
+                <div className="text-[10px] text-[#38463A]">
                   {t.map.reporters}
                 </div>
               </div>
@@ -441,15 +441,15 @@ export function VillageMapTab({ lang, reports }: VillageMapTabProps) {
 
             <div className="mt-3 rounded-xl border border-[#DDD5C4] bg-white p-3 text-xs leading-relaxed">
               <div>
-                <span className="font-bold text-[#566458]">
+                <span className="font-bold text-[#38463A]">
                   {t.map.topSymptom}:{" "}
                 </span>
-                <span className="font-extrabold text-[#1A261E]">
+                <span className="font-extrabold text-[#131F17]">
                   {selectedStat.topSymptom}
                 </span>
               </div>
               <div className="mt-1">
-                <span className="font-bold text-[#566458]">
+                <span className="font-bold text-[#38463A]">
                   {t.map.status}:{" "}
                 </span>
                 <span className="font-semibold text-[#165A38]">
@@ -457,7 +457,7 @@ export function VillageMapTab({ lang, reports }: VillageMapTabProps) {
                 </span>
               </div>
               <div className="mt-2 border-t border-[#EAE3D3] pt-2">
-                <span className="font-bold text-[#566458]">
+                <span className="font-bold text-[#38463A]">
                   {t.map.connectedLanes} ({connectedLanes.length}):{" "}
                 </span>
                 <span className="font-medium text-[#1D4E5F]">
@@ -471,7 +471,7 @@ export function VillageMapTab({ lang, reports }: VillageMapTabProps) {
             </div>
           </div>
 
-          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[#566458]">
+          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[#38463A]">
             {(["Log", "Watch", "Verify", "Alert"] as const).map((tier) => (
               <span
                 key={tier}
@@ -510,9 +510,9 @@ export function VillageMapTab({ lang, reports }: VillageMapTabProps) {
               }`}
             >
               <span className="min-w-0">
-                <span className="flex items-center gap-2 text-sm font-extrabold text-[#1A261E]">
+                <span className="flex items-center gap-2 text-base font-black text-[#131F17]">
                   <span
-                    className="inline-block h-2.5 w-2.5 shrink-0 rounded-full"
+                    className="inline-block h-3 w-3 shrink-0 rounded-full"
                     style={{
                       backgroundColor:
                         stat.tier === "Log"
@@ -522,7 +522,7 @@ export function VillageMapTab({ lang, reports }: VillageMapTabProps) {
                   />
                   <span className="truncate">{village.name}</span>
                 </span>
-                <span className="mt-0.5 block text-[11px] text-[#566458]">
+                <span className="mt-0.5 block text-[13px] font-semibold text-[#38463A]">
                   {stat.people}p · {stat.houses}h · {village.corridor}
                 </span>
               </span>

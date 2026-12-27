@@ -117,7 +117,7 @@ export function EmergencyTab({
           type="button"
           onClick={handleSpeak}
           disabled={speaking}
-          className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[#D6CEBC] bg-white px-5 py-2.5 text-sm font-extrabold text-[#1A261E] transition hover:bg-[#EAF3EC] disabled:opacity-60"
+          className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[#D6CEBC] bg-white px-5 py-2.5 text-sm font-extrabold text-[#131F17] transition hover:bg-[#EAF3EC] disabled:opacity-60"
         >
           <Volume2 className="h-4 w-4 text-[#165A38]" aria-hidden="true" />
           {speaking

@@ -46,7 +46,7 @@ export function WellnessTab({ lang, sarvamLive, onToast }: WellnessTabProps) {
   return (
     <section className="vh-card p-5 sm:p-6">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="m-0 flex items-center gap-2 text-xl font-black tracking-[-0.02em] text-[#1A261E]">
+        <h2 className="m-0 flex items-center gap-2 text-2xl font-black tracking-[-0.02em] text-[#131F17]">
           <Salad className="h-5 w-5 text-[#165A38]" aria-hidden="true" />
           {t.title}
         </h2>
@@ -62,7 +62,7 @@ export function WellnessTab({ lang, sarvamLive, onToast }: WellnessTabProps) {
             : `${t.listen} (${LANGUAGE_CONFIG[lang].nativeLabel})`}
         </button>
       </div>
-      <p className="mb-4 text-sm text-[#566458]">{t.subtitle}</p>
+      <p className="mb-4 text-[15px] font-semibold text-[#38463A]">{t.subtitle}</p>
 
       <div className="grid gap-3 sm:grid-cols-2">
         {items.map((item, idx) => (
@@ -70,10 +70,10 @@ export function WellnessTab({ lang, sarvamLive, onToast }: WellnessTabProps) {
             key={item.title}
             className={`vh-enter-snap vh-stagger-${Math.min(4, idx + 1)} rounded-2xl border border-[#DDD5C4] bg-[#FBF9F4] p-4`}
           >
-            <h3 className="m-0 text-base font-black text-[#165A38]">
+            <h3 className="m-0 text-lg font-black text-[#165A38]">
               {item.title}
             </h3>
-            <p className="mb-0 mt-1.5 text-sm leading-relaxed text-[#2B3A2F]">
+            <p className="mb-0 mt-1.5 text-[15px] font-medium leading-relaxed text-[#1F2E22]">
               {item.text}
             </p>
           </article>

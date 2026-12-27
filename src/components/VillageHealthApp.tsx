@@ -187,42 +187,42 @@ export function VillageHealthApp({
           className="mb-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4"
         >
           <div className="vh-enter-snap vh-stagger-1 rounded-2xl border border-[#DDD5C4] bg-white px-4 py-3 shadow-[0_1px_2px_rgba(26,38,30,0.03)]">
-            <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#566458]">
-              <MapPin className="h-3.5 w-3.5 text-[#165A38]" aria-hidden="true" />
+            <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#38463A] sm:text-[13px]">
+              <MapPin className="h-4 w-4 text-[#165A38]" aria-hidden="true" />
               {t.kpi.villages}
             </div>
-            <div className="mt-0.5 text-2xl font-black tabular-nums tracking-tight text-[#1A261E]">
+            <div className="mt-0.5 text-3xl font-black tabular-nums tracking-tight text-[#131F17]">
               {kpis.villages}
             </div>
           </div>
           <div className="vh-enter-snap vh-stagger-2 rounded-2xl border border-[#DDD5C4] bg-white px-4 py-3 shadow-[0_1px_2px_rgba(26,38,30,0.03)]">
-            <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#566458]">
-              <Users className="h-3.5 w-3.5 text-[#1D4E5F]" aria-hidden="true" />
+            <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#38463A] sm:text-[13px]">
+              <Users className="h-4 w-4 text-[#1D4E5F]" aria-hidden="true" />
               {t.kpi.people}
             </div>
-            <div className="mt-0.5 text-2xl font-black tabular-nums tracking-tight text-[#1A261E]">
+            <div className="mt-0.5 text-3xl font-black tabular-nums tracking-tight text-[#131F17]">
               {kpis.people}
             </div>
           </div>
           <div className="vh-enter-snap vh-stagger-3 rounded-2xl border border-[#DDD5C4] bg-white px-4 py-3 shadow-[0_1px_2px_rgba(26,38,30,0.03)]">
-            <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#566458]">
-              <Building2 className="h-3.5 w-3.5 text-[#6D5A36]" aria-hidden="true" />
+            <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#38463A] sm:text-[13px]">
+              <Building2 className="h-4 w-4 text-[#6D5A36]" aria-hidden="true" />
               {t.kpi.houses}
             </div>
-            <div className="mt-0.5 text-2xl font-black tabular-nums tracking-tight text-[#1A261E]">
+            <div className="mt-0.5 text-3xl font-black tabular-nums tracking-tight text-[#131F17]">
               {kpis.houses}
             </div>
           </div>
           <div className="vh-enter-snap vh-stagger-4 rounded-2xl border border-[#DDD5C4] bg-white px-4 py-3 shadow-[0_1px_2px_rgba(26,38,30,0.03)]">
-            <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#566458]">
+            <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#38463A] sm:text-[13px]">
               {kpis.queue > 0 ? (
-                <Activity className="h-3.5 w-3.5 text-[#B45309]" aria-hidden="true" />
+                <Activity className="h-4 w-4 text-[#B45309]" aria-hidden="true" />
               ) : (
-                <ClipboardCheck className="h-3.5 w-3.5 text-[#165A38]" aria-hidden="true" />
+                <ClipboardCheck className="h-4 w-4 text-[#165A38]" aria-hidden="true" />
               )}
               {t.kpi.queue}
             </div>
-            <div className="mt-0.5 text-2xl font-black tabular-nums tracking-tight text-[#1A261E]">
+            <div className="mt-0.5 text-3xl font-black tabular-nums tracking-tight text-[#131F17]">
               {kpis.queue}
             </div>
           </div>
@@ -309,7 +309,7 @@ export function VillageHealthApp({
         )}
       </main>
 
-      <footer className="mx-auto max-w-6xl border-t border-[#DDD5C4]/80 px-4 py-6 text-center text-xs leading-relaxed text-[#5E6C60]">
+      <footer className="mx-auto max-w-6xl border-t border-[#DDD5C4]/80 px-4 py-6 text-center text-sm font-semibold leading-relaxed text-[#38463A]">
         {t.footer.line1}
         <br />
         {t.footer.line2}

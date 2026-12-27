@@ -319,11 +319,11 @@ export function SarvamSuiteTab({
     <section className="vh-card p-5 sm:p-6">
       <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h2 className="m-0 flex items-center gap-2 text-xl font-black tracking-[-0.02em] text-[#1A261E]">
+          <h2 className="m-0 flex items-center gap-2 text-2xl font-black tracking-[-0.02em] text-[#131F17]">
             <Sparkles className="h-5 w-5 text-[#165A38]" aria-hidden="true" />
             {s.heading}
           </h2>
-          <p className="m-0 mt-1 text-xs leading-relaxed text-[#566458]">
+          <p className="m-0 mt-1 text-sm font-semibold leading-relaxed text-[#38463A]">
             {s.subtitle}
           </p>
         </div>
@@ -357,7 +357,7 @@ export function SarvamSuiteTab({
               className={`inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-extrabold transition ${
                 active
                   ? "bg-[#165A38] text-[#F7F3EA] shadow-sm"
-                  : "text-[#4A594C] hover:bg-white/70 hover:text-[#1A261E]"
+                  : "text-[#2F3E32] hover:bg-white/70 hover:text-[#131F17]"
               }`}
             >
               <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -372,16 +372,16 @@ export function SarvamSuiteTab({
         <div className="vh-enter-snap space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h3 className="m-0 text-base font-black text-[#1A261E]">
+              <h3 className="m-0 text-base font-black text-[#131F17]">
                 {s.tf.title}
               </h3>
-              <p className="m-0 mt-0.5 text-xs text-[#566458]">{s.tf.desc}</p>
+              <p className="m-0 mt-0.5 text-xs text-[#38463A]">{s.tf.desc}</p>
             </div>
             <button
               type="button"
               onClick={() => void loadModels()}
               disabled={tfLoadingModels}
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-[#D6CEBC] bg-white px-3 py-1.5 text-xs font-bold text-[#1A261E] transition hover:bg-[#EAF3EC] disabled:opacity-60"
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-[#D6CEBC] bg-white px-3 py-1.5 text-xs font-bold text-[#131F17] transition hover:bg-[#EAF3EC] disabled:opacity-60"
             >
               {tfLoadingModels ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -413,7 +413,7 @@ export function SarvamSuiteTab({
                     className={`rounded-full border px-2.5 py-1 text-[11px] font-bold transition ${
                       tfModelId === m.id
                         ? "border-[#165A38] bg-[#165A38] text-white"
-                        : "border-[#D6CEBC] bg-white text-[#2B3A2F] hover:border-[#B4D1BD] hover:bg-[#EAF3EC]"
+                        : "border-[#D6CEBC] bg-white text-[#1F2E22] hover:border-[#B4D1BD] hover:bg-[#EAF3EC]"
                     }`}
                   >
                     {m.id} · {formatContext(m.context_length)}
@@ -427,7 +427,7 @@ export function SarvamSuiteTab({
             <div>
               <label
                 htmlFor="tf-model"
-                className="text-xs font-extrabold uppercase tracking-wider text-[#566458]"
+                className="text-xs font-extrabold uppercase tracking-wider text-[#38463A]"
               >
                 {s.tf.modelLabel}
               </label>
@@ -442,7 +442,7 @@ export function SarvamSuiteTab({
               <button
                 type="button"
                 onClick={fillFromReports}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[#D6CEBC] bg-white px-4 py-2 text-xs font-extrabold text-[#1A261E] transition hover:bg-[#EAF3EC]"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[#D6CEBC] bg-white px-4 py-2 text-xs font-extrabold text-[#131F17] transition hover:bg-[#EAF3EC]"
               >
                 <Play className="h-3.5 w-3.5 text-[#165A38]" aria-hidden="true" />
                 {s.tf.fillReports}
@@ -453,7 +453,7 @@ export function SarvamSuiteTab({
           <div>
             <label
               htmlFor="tf-prompt"
-              className="text-xs font-extrabold uppercase tracking-wider text-[#566458]"
+              className="text-xs font-extrabold uppercase tracking-wider text-[#38463A]"
             >
               {s.tf.promptLabel}
             </label>
@@ -499,7 +499,7 @@ export function SarvamSuiteTab({
                   </span>
                 )}
               </div>
-              <p className="mb-0 mt-2 whitespace-pre-wrap text-sm leading-relaxed text-[#1A261E]">
+              <p className="mb-0 mt-2 whitespace-pre-wrap text-sm leading-relaxed text-[#131F17]">
                 {tfResult.content}
               </p>
             </div>
@@ -511,16 +511,16 @@ export function SarvamSuiteTab({
       {section === "prism" && (
         <div className="vh-enter-snap space-y-4">
           <div>
-            <h3 className="m-0 text-base font-black text-[#1A261E]">
+            <h3 className="m-0 text-base font-black text-[#131F17]">
               {s.prism.title}
             </h3>
-            <p className="m-0 mt-0.5 text-xs text-[#566458]">{s.prism.desc}</p>
+            <p className="m-0 mt-0.5 text-xs text-[#38463A]">{s.prism.desc}</p>
           </div>
 
           <div>
             <label
               htmlFor="prism-state"
-              className="text-xs font-extrabold uppercase tracking-wider text-[#566458]"
+              className="text-xs font-extrabold uppercase tracking-wider text-[#38463A]"
             >
               {s.prism.inputLabel}
             </label>
@@ -557,10 +557,10 @@ export function SarvamSuiteTab({
           {prismResult && (
             <div className="grid gap-3 sm:grid-cols-3">
               <div className="rounded-2xl border border-[#DDD5C4] bg-[#FBF9F4] p-4">
-                <div className="text-[11px] font-extrabold uppercase text-[#566458]">
+                <div className="text-[11px] font-extrabold uppercase text-[#38463A]">
                   {s.prism.emergencyRisk}
                 </div>
-                <div className="mt-1 text-3xl font-black tabular-nums text-[#1A261E]">
+                <div className="mt-1 text-3xl font-black tabular-nums text-[#131F17]">
                   {emergencyProb !== null
                     ? `${Math.round(emergencyProb * 100)}%`
                     : "—"}
@@ -571,7 +571,7 @@ export function SarvamSuiteTab({
               </div>
 
               <div className="rounded-2xl border border-[#DDD5C4] bg-[#FBF9F4] p-4">
-                <div className="text-[11px] font-extrabold uppercase text-[#566458]">
+                <div className="text-[11px] font-extrabold uppercase text-[#38463A]">
                   {s.prism.triageRoute}
                 </div>
                 <div className="mt-1 text-xl font-black uppercase text-[#165A38]">
@@ -581,7 +581,7 @@ export function SarvamSuiteTab({
                   <div className="mt-2 space-y-1">
                     {Object.entries(routeProbs).map(([k, v]) => (
                       <div key={k} className="text-[11px]">
-                        <div className="flex justify-between text-[#2B3A2F]">
+                        <div className="flex justify-between text-[#1F2E22]">
                           <span>{k}</span>
                           <span>{Math.round(v * 100)}%</span>
                         </div>
@@ -600,7 +600,7 @@ export function SarvamSuiteTab({
               </div>
 
               <div className="rounded-2xl border border-[#DDD5C4] bg-[#FBF9F4] p-4">
-                <div className="text-[11px] font-extrabold uppercase text-[#566458]">
+                <div className="text-[11px] font-extrabold uppercase text-[#38463A]">
                   {s.prism.severityScale}
                 </div>
                 <div className="mt-1 text-3xl font-black tabular-nums text-[#B45309]">
@@ -608,7 +608,7 @@ export function SarvamSuiteTab({
                     ? `${severityScore.toFixed(2)} / 4`
                     : "—"}
                 </div>
-                <div className="mt-1 text-[11px] text-[#566458]">
+                <div className="mt-1 text-[11px] text-[#38463A]">
                   routine → critical
                 </div>
               </div>
@@ -622,10 +622,10 @@ export function SarvamSuiteTab({
         <div className="vh-enter-snap space-y-5">
           <div className="space-y-3 rounded-2xl border border-[#DDD5C4] bg-[#FBF9F4] p-4">
             <div>
-              <h3 className="m-0 text-base font-black text-[#1A261E]">
+              <h3 className="m-0 text-base font-black text-[#131F17]">
                 {s.studio.title}
               </h3>
-              <p className="m-0 mt-0.5 text-xs text-[#566458]">
+              <p className="m-0 mt-0.5 text-xs text-[#38463A]">
                 {s.studio.desc}
               </p>
             </div>
@@ -633,7 +633,7 @@ export function SarvamSuiteTab({
             <div>
               <label
                 htmlFor="studio-script"
-                className="text-xs font-extrabold uppercase tracking-wider text-[#566458]"
+                className="text-xs font-extrabold uppercase tracking-wider text-[#38463A]"
               >
                 {s.studio.scriptLabel}
               </label>
@@ -652,7 +652,7 @@ export function SarvamSuiteTab({
               <div>
                 <label
                   htmlFor="studio-speaker"
-                  className="text-xs font-extrabold uppercase tracking-wider text-[#566458]"
+                  className="text-xs font-extrabold uppercase tracking-wider text-[#38463A]"
                 >
                   {s.studio.speakerLabel}
                 </label>
@@ -666,7 +666,7 @@ export function SarvamSuiteTab({
               <div>
                 <label
                   htmlFor="studio-pace"
-                  className="text-xs font-extrabold uppercase tracking-wider text-[#566458]"
+                  className="text-xs font-extrabold uppercase tracking-wider text-[#38463A]"
                 >
                   {s.studio.paceLabel}: {studioPace.toFixed(1)}x
                 </label>
@@ -708,7 +708,7 @@ export function SarvamSuiteTab({
                         studioAudio.mimeType
                       )
                     }
-                    className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[#D6CEBC] bg-white px-4 py-2 text-xs font-extrabold text-[#1A261E] hover:bg-[#EAF3EC]"
+                    className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[#D6CEBC] bg-white px-4 py-2 text-xs font-extrabold text-[#131F17] hover:bg-[#EAF3EC]"
                   >
                     <Play className="h-3.5 w-3.5" aria-hidden="true" />
                     {s.studio.playBtn}
@@ -739,10 +739,10 @@ export function SarvamSuiteTab({
 
           <div className="space-y-3 rounded-2xl border border-[#DDD5C4] bg-[#FBF9F4] p-4">
             <div>
-              <h4 className="m-0 text-sm font-black text-[#1A261E]">
+              <h4 className="m-0 text-sm font-black text-[#131F17]">
                 {s.studio.dubbingTitle}
               </h4>
-              <p className="m-0 mt-0.5 text-xs text-[#566458]">
+              <p className="m-0 mt-0.5 text-xs text-[#38463A]">
                 {s.studio.dubbingDesc}
               </p>
             </div>
@@ -751,7 +751,7 @@ export function SarvamSuiteTab({
               <div>
                 <label
                   htmlFor="dub-name"
-                  className="text-xs font-extrabold uppercase tracking-wider text-[#566458]"
+                  className="text-xs font-extrabold uppercase tracking-wider text-[#38463A]"
                 >
                   {s.studio.jobNameLabel}
                 </label>
@@ -765,7 +765,7 @@ export function SarvamSuiteTab({
               <div>
                 <label
                   htmlFor="dub-src"
-                  className="text-xs font-extrabold uppercase tracking-wider text-[#566458]"
+                  className="text-xs font-extrabold uppercase tracking-wider text-[#38463A]"
                 >
                   {s.studio.srcLangLabel}
                 </label>
@@ -797,7 +797,7 @@ export function SarvamSuiteTab({
                     className={`rounded-full border px-3 py-1 text-[11px] font-bold transition ${
                       active
                         ? "border-[#1D4E5F] bg-[#1D4E5F] text-white"
-                        : "border-[#D6CEBC] bg-white text-[#4A594C]"
+                        : "border-[#D6CEBC] bg-white text-[#2F3E32]"
                     }`}
                   >
                     {LANGUAGE_CONFIG[name].nativeLabel}
@@ -827,11 +827,11 @@ export function SarvamSuiteTab({
             )}
 
             {dubResult && (
-              <div className="rounded-xl border border-[#B4D1BD] bg-white p-3 text-xs text-[#1A261E]">
+              <div className="rounded-xl border border-[#B4D1BD] bg-white p-3 text-xs text-[#131F17]">
                 <div className="font-black text-[#165A38]">
                   {s.studio.jobCreated}
                 </div>
-                <pre className="mb-0 mt-1 overflow-x-auto whitespace-pre-wrap break-all text-[11px] text-[#2B3A2F]">
+                <pre className="mb-0 mt-1 overflow-x-auto whitespace-pre-wrap break-all text-[11px] text-[#1F2E22]">
                   {JSON.stringify(dubResult, null, 2)}
                 </pre>
               </div>
@@ -844,17 +844,17 @@ export function SarvamSuiteTab({
       {section === "cowork" && (
         <div className="vh-enter-snap space-y-4">
           <div>
-            <h3 className="m-0 text-base font-black text-[#1A261E]">
+            <h3 className="m-0 text-base font-black text-[#131F17]">
               {s.cowork.title}
             </h3>
-            <p className="m-0 mt-0.5 text-xs text-[#566458]">{s.cowork.desc}</p>
+            <p className="m-0 mt-0.5 text-xs text-[#38463A]">{s.cowork.desc}</p>
           </div>
 
           <div className="rounded-2xl border border-[#B4D1BD] bg-[#E6F1E9] p-4">
             <h4 className="m-0 text-sm font-black text-[#145032]">
               {s.cowork.skillTitle}
             </h4>
-            <p className="m-0 mt-1 text-xs leading-relaxed text-[#2B3A2F]">
+            <p className="m-0 mt-1 text-xs leading-relaxed text-[#1F2E22]">
               {s.cowork.skillDesc}
             </p>
             <a
@@ -869,14 +869,14 @@ export function SarvamSuiteTab({
 
           <div className="rounded-2xl border border-[#DDD5C4] bg-[#FBF9F4] p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h4 className="m-0 text-sm font-black text-[#1A261E]">
+              <h4 className="m-0 text-sm font-black text-[#131F17]">
                 {s.cowork.agentsTitle}
               </h4>
               <button
                 type="button"
                 onClick={() => void handleLoadCoworkAgents()}
                 disabled={cwBusy}
-                className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-[#D6CEBC] bg-white px-3.5 py-1.5 text-xs font-extrabold text-[#1A261E] transition hover:bg-[#EAF3EC] disabled:opacity-60"
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-[#D6CEBC] bg-white px-3.5 py-1.5 text-xs font-extrabold text-[#131F17] transition hover:bg-[#EAF3EC] disabled:opacity-60"
               >
                 {cwBusy ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -888,7 +888,7 @@ export function SarvamSuiteTab({
             </div>
 
             {cwEndpoint && (
-              <div className="mt-1 text-[10px] text-[#566458]">{cwEndpoint}</div>
+              <div className="mt-1 text-[10px] text-[#38463A]">{cwEndpoint}</div>
             )}
 
             {cwError && (
@@ -898,9 +898,9 @@ export function SarvamSuiteTab({
             )}
 
             {cwAgentsData !== null && (
-              <div className="mt-3 text-xs text-[#1A261E]">
+              <div className="mt-3 text-xs text-[#131F17]">
                 {coworkList.length === 0 ? (
-                  <div className="text-[#566458]">{s.cowork.emptyAgents}</div>
+                  <div className="text-[#38463A]">{s.cowork.emptyAgents}</div>
                 ) : (
                   <pre className="m-0 overflow-x-auto rounded-xl border border-[#DDD5C4] bg-white p-3 text-[11px]">
                     {JSON.stringify(coworkList, null, 2)}

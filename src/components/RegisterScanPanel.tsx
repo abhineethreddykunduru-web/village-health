@@ -122,11 +122,11 @@ export function RegisterScanPanel({
     <div className="rounded-2xl border border-[#DDD5C4] bg-[#FBF9F4] p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h3 className="m-0 flex items-center gap-2 text-base font-black text-[#1A261E]">
+          <h3 className="m-0 flex items-center gap-2 text-lg font-black text-[#131F17]">
             <FileText className="h-4 w-4 text-[#165A38]" aria-hidden="true" />
             {t.title}
           </h3>
-          <p className="mb-0 mt-1 text-xs leading-relaxed text-[#566458]">
+          <p className="mb-0 mt-1 text-sm font-semibold leading-relaxed text-[#38463A]">
             {t.subtitle}
           </p>
         </div>
@@ -163,7 +163,7 @@ export function RegisterScanPanel({
           type="button"
           disabled={busy}
           onClick={() => void runDemoScan("Sample ready.")}
-          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#D6CEBC] bg-white px-4 py-2.5 text-sm font-extrabold text-[#1A261E] transition hover:bg-[#EAF3EC] active:scale-[0.98] disabled:opacity-60"
+          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#D6CEBC] bg-white px-4 py-2.5 text-sm font-extrabold text-[#131F17] transition hover:bg-[#EAF3EC] active:scale-[0.98] disabled:opacity-60"
         >
           <Sparkles className="h-4 w-4 text-[#B45309]" aria-hidden="true" />
           {t.sampleBtn}
@@ -186,7 +186,7 @@ export function RegisterScanPanel({
             className="max-h-48 w-full object-contain"
           />
           {fileName && (
-            <div className="flex items-center gap-1.5 border-t border-[#DDD5C4] px-3 py-1.5 text-[11px] text-[#566458]">
+            <div className="flex items-center gap-1.5 border-t border-[#DDD5C4] px-3 py-1.5 text-[11px] text-[#38463A]">
               <Upload className="h-3 w-3" aria-hidden="true" />
               {fileName}
             </div>
@@ -199,7 +199,7 @@ export function RegisterScanPanel({
           <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#165A38]">
             {t.extractedTitle}
           </div>
-          <pre className="mb-0 mt-1 whitespace-pre-wrap font-sans text-xs leading-relaxed text-[#1A261E]">
+          <pre className="mb-0 mt-1 whitespace-pre-wrap font-sans text-xs leading-relaxed text-[#131F17]">
             {ocrText}
           </pre>
         </div>

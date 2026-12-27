@@ -46,7 +46,7 @@ export function FirstAidTab({ lang, sarvamLive, onToast }: FirstAidTabProps) {
   return (
     <section className="vh-card p-5 sm:p-6">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="m-0 flex items-center gap-2 text-xl font-black tracking-[-0.02em] text-[#1A261E]">
+        <h2 className="m-0 flex items-center gap-2 text-2xl font-black tracking-[-0.02em] text-[#131F17]">
           <Bandage className="h-5 w-5 text-[#1D4E5F]" aria-hidden="true" />
           {t.title}
         </h2>
@@ -62,7 +62,7 @@ export function FirstAidTab({ lang, sarvamLive, onToast }: FirstAidTabProps) {
             : `${t.listen} (${LANGUAGE_CONFIG[lang].nativeLabel})`}
         </button>
       </div>
-      <p className="mb-4 text-sm text-[#566458]">{t.subtitle}</p>
+      <p className="mb-4 text-[15px] font-semibold text-[#38463A]">{t.subtitle}</p>
 
       <div className="grid gap-3 sm:grid-cols-2">
         {items.map((item, idx) => {
@@ -77,15 +77,15 @@ export function FirstAidTab({ lang, sarvamLive, onToast }: FirstAidTabProps) {
               }`}
             >
               <h3
-                className={`m-0 text-base font-black ${
+                className={`m-0 text-lg font-black ${
                   isUrgent ? "text-[#B42318]" : "text-[#1D4E5F]"
                 }`}
               >
                 {item.title}
               </h3>
               <p
-                className={`mb-0 mt-1.5 text-sm leading-relaxed ${
-                  isUrgent ? "text-[#7A1810]" : "text-[#2B3A2F]"
+                className={`mb-0 mt-1.5 text-[15px] font-medium leading-relaxed ${
+                  isUrgent ? "text-[#7A1810]" : "text-[#1F2E22]"
                 }`}
               >
                 {item.text}
