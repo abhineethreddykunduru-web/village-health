@@ -24,6 +24,7 @@ import {
   writeStoredReports,
 } from "@/lib/report-store";
 import { aggregateVillage } from "@/lib/triage";
+import { UI_TEXT } from "@/lib/ui-i18n";
 import type {
   AshaNote,
   FollowUpOutcome,
@@ -67,6 +68,7 @@ export function VillageHealthApp({
   const [emergencyText, setEmergencyText] = useState<string | null>(null);
   const [emergencyLang, setEmergencyLang] = useState<LanguageName | null>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const t = UI_TEXT[lang];
 
   const showToast = useCallback((message: string) => {
     setToast(message);
@@ -172,6 +174,7 @@ export function VillageHealthApp({
 
       <main className="mx-auto max-w-6xl px-4 pt-4">
         <TabNav
+          lang={lang}
           activeTab={activeTab}
           queueCount={queueCount}
           onSelectTab={selectTab}
@@ -185,7 +188,7 @@ export function VillageHealthApp({
           <div className="vh-enter-snap vh-stagger-1 rounded-2xl border border-white/10 bg-[#0a1d33]/85 px-3.5 py-2.5">
             <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#a9c3e8]">
               <MapPin className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
-              Active Villages
+              {t.kpi.villages}
             </div>
             <div className="mt-0.5 text-2xl font-black text-white">
               {kpis.villages}
@@ -194,7 +197,7 @@ export function VillageHealthApp({
           <div className="vh-enter-snap vh-stagger-2 rounded-2xl border border-white/10 bg-[#0a1d33]/85 px-3.5 py-2.5">
             <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#a9c3e8]">
               <Users className="h-3.5 w-3.5 text-sky-400" aria-hidden="true" />
-              People Reported
+              {t.kpi.people}
             </div>
             <div className="mt-0.5 text-2xl font-black text-white">
               {kpis.people}
@@ -203,7 +206,7 @@ export function VillageHealthApp({
           <div className="vh-enter-snap vh-stagger-3 rounded-2xl border border-white/10 bg-[#0a1d33]/85 px-3.5 py-2.5">
             <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#a9c3e8]">
               <Building2 className="h-3.5 w-3.5 text-violet-400" aria-hidden="true" />
-              Different Houses
+              {t.kpi.houses}
             </div>
             <div className="mt-0.5 text-2xl font-black text-white">
               {kpis.houses}
@@ -216,7 +219,7 @@ export function VillageHealthApp({
               ) : (
                 <ClipboardCheck className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
               )}
-              ASHA Queue
+              {t.kpi.queue}
             </div>
             <div className="mt-0.5 text-2xl font-black text-white">
               {kpis.queue}
@@ -260,7 +263,7 @@ export function VillageHealthApp({
           />
         )}
 
-        {activeTab === "map" && <VillageMapTab reports={reports} />}
+        {activeTab === "map" && <VillageMapTab lang={lang} reports={reports} />}
 
         {activeTab === "asha" && (
           <AshaQueueTab
@@ -302,13 +305,9 @@ export function VillageHealthApp({
       </main>
 
       <footer className="mx-auto max-w-6xl px-4 py-6 text-center text-xs leading-relaxed text-[#8fb0d8]">
-        Village Health v2 · Synthetic demo data · Sarvam stack: Saaras STT ·
-        Mayura Translate · Sarvam 105B Brain · Document AI · Bulbul TTS · Voice
-        Agents (placeholder).
+        {t.footer.line1}
         <br />
-        Easy voice front door for ASHA workers and villagers, not a replacement
-        for government IDSP or clinical care. No medicine names, no doses, no
-        cure promises.
+        {t.footer.line2}
       </footer>
     </div>
   );

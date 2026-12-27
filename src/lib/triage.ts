@@ -189,24 +189,26 @@ export function parseReportText(rawText: string): ParsedFields {
     parsed.village = "Khammam";
   }
 
-  if (/chest|ఛాతీ|छाती|छातीत/.test(low)) {
+  if (/chest|ఛాతీ|छाती|छातीत|நெஞ்சு|ಎದೆ|നെഞ്ച്|നെഞ്ചു/.test(low)) {
     parsed.symptom = "Chest pain";
   } else if (
-    /breath|breathing|శ్వాస|सांस|श्वास/.test(low)
+    /breath|breathing|శ్వాస|सांस|श्वास|மூச்சு|ಉಸಿರು|ശ്വാസം/.test(low)
   ) {
     parsed.symptom = "Breathing trouble";
-  } else if (/diarrh|loose motion|విరేచన|दस्त|जुलाब/.test(low)) {
+  } else if (
+    /diarrh|loose motion|విరేచన|दस्त|जुलाब|வயிற்றுப்போக்கு|ಭೇದಿ|വയറിളക്കം/.test(low)
+  ) {
     parsed.symptom = "Diarrhoea";
-  } else if (/rash|దద్దుర్|चकत्ते|पुरळ/.test(low)) {
+  } else if (/rash|దద్దుర్|चकत्ते|पुरळ|தடிப்பு|ದದ್ದು|ചുണങ്ങ്/.test(low)) {
     parsed.symptom = "Fever + rash";
   } else if (
-    /(fever|జ్వరం|बुखार|ताप)/.test(low) &&
-    /(cough|దగ్గు|खांसी|खोकला)/.test(low)
+    /(fever|జ్వరం|बुखार|ताप|காய்ச்சல்|ಜ್ವರ|പനി)/.test(low) &&
+    /(cough|దగ్గు|खांसी|खोकला|இருமல்|ಕೆಮ್ಮು|ചുമ)/.test(low)
   ) {
     parsed.symptom = "Fever + cough";
-  } else if (/vomit|వాంత|उल्टी|उलट/.test(low)) {
+  } else if (/vomit|వాంత|उल्टी|उलट|வாந்தி|ವಾಂತಿ|ഛർദ്ദി/.test(low)) {
     parsed.symptom = "Vomiting";
-  } else if (/fever|జ్వరం|बुखार|ताप/.test(low)) {
+  } else if (/fever|జ్వరం|बुखार|ताप|காய்ச்சல்|ಜ್ವರ|പനി/.test(low)) {
     parsed.symptom = "Fever";
   }
 
@@ -224,13 +226,13 @@ export function parseReportText(rawText: string): ParsedFields {
     }
   }
 
-  if (/water|నీటి|पानी|पाण्य|पाणी/.test(low)) {
+  if (/water|నీటి|पानी|पाण्य|पाणी|நீர்|ನೀರಿನ|കുടിവെള്ള|വെള്ള/.test(low)) {
     parsed.context = "Same water source";
-  } else if (/school|పాఠశాల|स्कूल|शाळा/.test(low)) {
+  } else if (/school|పాఠశాల|स्कूल|शाळा|பள்ளி|ಶಾಲೆ|സ്കൂൾ/.test(low)) {
     parsed.context = "Many school children absent";
-  } else if (/nearby|సమీప|आसपास|जवळ/.test(low)) {
+  } else if (/nearby|సమీప|आसपास|जवळ|அருகில்|ಹತ್ತಿರ|സമീപ/.test(low)) {
     parsed.context = "Nearby villages also rising";
-  } else if (/festival|crowd|జాతర|त्योहार|उत्सव|यात्रा/.test(low)) {
+  } else if (/festival|crowd|జాతర|त्योहार|उत्सव|यात्रा|திருவிழா|ಜಾತ್ರೆ|ഉത്സവം/.test(low)) {
     parsed.context = "Festival / migration crowd";
   }
 

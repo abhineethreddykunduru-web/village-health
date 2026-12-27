@@ -4,11 +4,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AlertOctagon, BellRing, PhoneCall, Volume2 } from "lucide-react";
 import { LANGUAGE_CONFIG } from "@/lib/data";
 import { EMERGENCY_REPLIES } from "@/lib/language-replies";
+import { UI_TEXT } from "@/lib/ui-i18n";
 import type { LanguageName } from "@/lib/types";
-import {
-  playBase64Audio,
-  synthesizeSpeech,
-} from "@/lib/voice-client";
+import { playBase64Audio, synthesizeSpeech } from "@/lib/voice-client";
 
 interface EmergencyTabProps {
   lang: LanguageName;
@@ -30,12 +28,12 @@ export function EmergencyTab({
   const [speaking, setSpeaking] = useState(false);
   const lastTriggerRef = useRef(0);
   const activeLang: LanguageName = replyLang ?? lang;
+  const t = UI_TEXT[activeLang].emergency;
 
   const speakEmergency = useCallback(
     async (customText?: string | null, overrideLang?: LanguageName | null) => {
       const targetLang: LanguageName = overrideLang ?? activeLang;
-      const textToSpeak =
-        customText?.trim() || EMERGENCY_REPLIES[targetLang];
+      const textToSpeak = customText?.trim() || EMERGENCY_REPLIES[targetLang];
 
       if (!sarvamLive) {
         onToast(
@@ -52,7 +50,7 @@ export function EmergencyTab({
         onToast(
           err instanceof Error
             ? err.message
-            : "Could not play 108 voice guidance. Tap Listen."
+            : "Could not play 108 voice guidance."
         );
       } finally {
         setSpeaking(false);
@@ -78,10 +76,10 @@ export function EmergencyTab({
         <AlertOctagon className="h-9 w-9" aria-hidden="true" />
       </div>
       <h2 className="m-0 text-2xl font-black text-white sm:text-3xl">
-        Emergency Mode
+        {t.title}
       </h2>
       <p className="mx-auto mt-2 max-w-md text-sm text-red-100 sm:text-base">
-        Chest pain, breathing trouble, fits, confusion, or heavy bleeding?
+        {t.subtitle}
       </p>
       <p className="mt-2 text-lg font-black text-red-200">
         {EMERGENCY_REPLIES[activeLang]}
@@ -92,33 +90,27 @@ export function EmergencyTab({
         className="mx-auto my-5 flex max-w-md items-center justify-center gap-3 rounded-2xl bg-red-600 px-6 py-5 text-3xl font-black text-white shadow-[0_16px_40px_rgba(220,38,38,0.45)] transition hover:bg-red-500 active:scale-[0.98]"
       >
         <PhoneCall className="h-8 w-8" aria-hidden="true" />
-        CALL 108
+        {t.call108}
       </a>
 
       <div className="mx-auto max-w-md rounded-2xl border border-red-500/30 bg-black/25 p-4 text-left text-sm leading-relaxed text-red-100">
-        <p className="m-0 font-extrabold text-red-200">Tell the ambulance:</p>
+        <p className="m-0 font-extrabold text-red-200">{t.tellAmbulance}</p>
         <ul className="mb-0 mt-1.5 list-disc space-y-1 pl-5">
-          <li>Age and main problem</li>
-          <li>Village name and nearest landmark</li>
-          <li>Your phone number</li>
+          {t.tellItems.map((item) => (
+            <li key={item}>{item}</li>
+          ))}
         </ul>
-        <p className="mb-0 mt-3 text-xs text-red-200/80">
-          Websites cannot silently auto-call — one huge tap is the safe design.
-        </p>
+        <p className="mb-0 mt-3 text-xs text-red-200/80">{t.safeDesignNote}</p>
       </div>
 
       <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
         <button
           type="button"
-          onClick={() =>
-            onToast(
-              "Demo: family + ASHA alert prepared with village and landmark."
-            )
-          }
+          onClick={() => onToast(t.alertFamilyDemo)}
           className="inline-flex min-h-12 items-center gap-2 rounded-full bg-amber-600 px-5 py-3 text-sm font-extrabold text-white transition hover:bg-amber-500 active:scale-95"
         >
           <BellRing className="h-4 w-4" aria-hidden="true" />
-          Alert family + ASHA (demo)
+          {t.alertFamilyDemo}
         </button>
 
         <button
@@ -128,7 +120,9 @@ export function EmergencyTab({
           className="inline-flex min-h-12 items-center gap-2 rounded-full bg-[#12365e] px-5 py-3 text-sm font-extrabold text-[#dbeafe] transition hover:bg-[#194678] disabled:opacity-60"
         >
           <Volume2 className="h-4 w-4" aria-hidden="true" />
-          {speaking ? "Speaking…" : `Listen (${activeLang})`}
+          {speaking
+            ? t.speaking
+            : `${t.listen} (${LANGUAGE_CONFIG[activeLang].nativeLabel})`}
         </button>
       </div>
     </section>

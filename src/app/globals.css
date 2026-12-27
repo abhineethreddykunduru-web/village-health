@@ -90,6 +90,21 @@ body::before {
   animation: vh-snap-in 0.32s var(--ease-enter-snap) both;
 }
 
+.vh-lang-swap {
+  animation: vh-lang-fade 0.28s var(--ease-enter-snap) both;
+}
+
+@keyframes vh-lang-fade {
+  0% {
+    opacity: 0.72;
+    transform: translate3d(0, 4px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
 @keyframes vh-snap-in {
   0% {
     opacity: 0;
@@ -239,6 +254,7 @@ a[href^="tel:"]:active {
   body::before,
   .vh-card,
   .vh-enter-snap,
+  .vh-lang-swap,
   .vh-mic-btn,
   .vh-mic-btn-listening,
   .vh-corridor-pulse,

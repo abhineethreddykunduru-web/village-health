@@ -52,6 +52,9 @@ function normalizeLanguageName(raw: unknown): LanguageName {
   if (low.startsWith("te")) return "Telugu";
   if (low.startsWith("hi")) return "Hindi";
   if (low.startsWith("mr")) return "Marathi";
+  if (low.startsWith("ta")) return "Tamil";
+  if (low.startsWith("kn")) return "Kannada";
+  if (low.startsWith("ml")) return "Malayalam";
   return "English";
 }
 

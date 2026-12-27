@@ -16,6 +16,7 @@ import {
   detectLanguageFromText,
   resolveSpokenLanguage,
 } from "@/lib/language-replies";
+import { translateReportStatus, translateWhyFactor, UI_TEXT } from "@/lib/ui-i18n";
 import { checkHealthTextSafety } from "@/lib/safety";
 import { tierColor } from "@/lib/triage";
 import type {
@@ -77,6 +78,7 @@ export function AshaQueueTab({
     };
   }, []);
 
+  const t = UI_TEXT[lang];
   const queue = reports.filter(
     (r) =>
       ["Verify", "Alert", "Watch"].includes(r.tier) &&
@@ -242,20 +244,18 @@ export function AshaQueueTab({
   return (
     <section className="vh-card p-4 sm:p-5">
       <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="m-0 text-xl font-black">ASHA verification queue</h2>
+        <h2 className="m-0 text-xl font-black">{t.asha.title}</h2>
         <span className="rounded-full border border-white/10 bg-[#12365e] px-3 py-1 text-xs font-extrabold text-[#dbeafe]">
-          {queue.length} active
+          {queue.length} {t.asha.active}
         </span>
       </div>
       <p className="mb-4 text-sm leading-relaxed text-[#a9c3e8]">
-        AI detects signal fast. Human verifies truth. Dictate field notes with{" "}
-        <strong>Saaras STT + Sarvam 105B</strong>, verify to alert officer, or
-        log 48-hour follow-up.
+        {t.asha.description}
       </p>
 
       {queue.length === 0 ? (
         <div className="rounded-2xl border border-white/10 bg-[#0a1d33] p-6 text-center text-sm text-[#a9c3e8]">
-          Queue empty. New Watch, Verify, or Alert reports will appear here.
+          {t.asha.queueEmpty}
         </div>
       ) : (
         <div className="space-y-3">
@@ -276,22 +276,23 @@ export function AshaQueueTab({
                         className="inline-block h-3 w-3 shrink-0 rounded-full"
                         style={{ backgroundColor: tierColor(report.tier) }}
                       />
-                      {report.village} · {report.symptom}
+                      {report.village} · {t.symptoms[report.symptom] ?? report.symptom}
                     </h3>
                     <p className="m-0 mt-1 text-xs text-[#a9c3e8]">
-                      {report.people} people · {report.houses} houses ·{" "}
-                      {report.reporter} · {report.context}
-                      {report.severity ? " · Danger sign" : ""}
+                      {report.people} {t.report.peopleWord} · {report.houses}{" "}
+                      {t.report.housesWord} ·{" "}
+                      {t.reporters[report.reporter] ?? report.reporter} ·{" "}
+                      {t.contexts[report.context] ?? report.context}
                     </p>
                     <p className="m-0 mt-1 text-xs font-bold text-emerald-300">
-                      Status: {report.status}
+                      {t.asha.statusPrefix}: {translateReportStatus(report.status, lang)}
                     </p>
                   </div>
                   <span
                     className="shrink-0 rounded-full px-2.5 py-1 text-[11px] font-black text-slate-950"
                     style={{ backgroundColor: tierColor(report.tier) }}
                   >
-                    {report.tier}
+                    {t.tiers[report.tier].label}
                   </span>
                 </div>
 
@@ -302,7 +303,7 @@ export function AshaQueueTab({
                         key={factor}
                         className="rounded-full border border-amber-500/35 bg-amber-950/40 px-2.5 py-0.5 text-[11px] font-semibold text-amber-200"
                       >
-                        {factor}
+                        {translateWhyFactor(factor, lang)}
                       </span>
                     ))}
                   </div>
@@ -315,7 +316,7 @@ export function AshaQueueTab({
                     className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-emerald-600 px-3.5 py-2 text-xs font-extrabold text-white transition hover:bg-emerald-500 active:scale-95"
                   >
                     <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                    Verify
+                    {t.asha.verify}
                   </button>
                   <button
                     type="button"
@@ -323,7 +324,7 @@ export function AshaQueueTab({
                     className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-[#12365e] px-3.5 py-2 text-xs font-extrabold text-[#dbeafe] transition hover:bg-[#1a497d] active:scale-95"
                   >
                     <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
-                    Close false
+                    {t.asha.closeFalse}
                   </button>
                   <button
                     type="button"
@@ -331,7 +332,7 @@ export function AshaQueueTab({
                     className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-amber-600 px-3.5 py-2 text-xs font-extrabold text-white transition hover:bg-amber-500 active:scale-95"
                   >
                     <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
-                    Escalate
+                    {t.asha.escalate}
                   </button>
                   <button
                     type="button"
@@ -351,17 +352,17 @@ export function AshaQueueTab({
                       <Mic className="h-3.5 w-3.5" aria-hidden="true" />
                     )}
                     {isBusy
-                      ? "Saving note…"
+                      ? t.asha.savingNote
                       : isDictating
-                        ? "Stop dictation"
-                        : "Dictate note"}
+                        ? t.asha.stopDictation
+                        : t.asha.dictateNote}
                   </button>
                 </div>
 
                 {notes.length > 0 && (
                   <div className="mt-3 space-y-2 rounded-xl border border-sky-500/25 bg-[#07182c] p-3">
                     <div className="text-[10px] font-extrabold uppercase tracking-wider text-sky-300">
-                      Dictated ASHA notes ({notes.length})
+                      {t.asha.dictatedNotes} ({notes.length})
                     </div>
                     {notes.map((note) => (
                       <div
@@ -392,7 +393,7 @@ export function AshaQueueTab({
                 <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-white/10 pt-3">
                   <span className="inline-flex items-center gap-1 text-[11px] font-extrabold uppercase tracking-wide text-[#a9c3e8]">
                     <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-                    48h follow-up:
+                    {t.asha.followUp48h}:
                   </span>
                   {FOLLOW_UP_OPTIONS.map((opt) => {
                     const chosen = report.followUp === opt.value;
@@ -407,7 +408,7 @@ export function AshaQueueTab({
                             : "bg-[#12365e] text-[#dbeafe] hover:bg-[#1a497d]"
                         }`}
                       >
-                        {opt.label}
+                        {t.asha.outcomes[opt.value]}
                       </button>
                     );
                   })}

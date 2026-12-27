@@ -58,9 +58,53 @@ export const LANGUAGE_CONFIG: Record<LanguageName, LanguageMeta> = {
       "वृद्धाला छातीत दुखत आहे",
     ],
   },
+  Tamil: {
+    name: "Tamil",
+    nativeLabel: "தமிழ்",
+    code: "ta-IN",
+    speak: "அழுத்திப் பேசுங்கள்",
+    listening: "கேட்கிறது… நிறுத்த மீண்டும் அழுத்துங்கள்",
+    samples: [
+      "Mahbubnagar, 3 பேருக்கு காய்ச்சல், 2 வீடுகள், நேற்று முதல்",
+      "Suryapet, 5 பேருக்கு வயிற்றுப்போக்கு, 4 வீடுகள், ஒரே நீர் மூலம்",
+      "முதியவருக்கு நெஞ்சு வலி உள்ளது",
+    ],
+  },
+  Kannada: {
+    name: "Kannada",
+    nativeLabel: "ಕನ್ನಡ",
+    code: "kn-IN",
+    speak: "ಒತ್ತಿ ಮಾತನಾಡಿ",
+    listening: "ಕೇಳುತ್ತಿದೆ… ನಿಲ್ಲಿಸಲು ಮತ್ತೆ ಒತ್ತಿ",
+    samples: [
+      "Mahbubnagar, 3 ಜನರಿಗೆ ಜ್ವರ, 2 ಮನೆಗಳು, ನಿನ್ನೆಯಿಂದ",
+      "Suryapet, 5 ಜನರಿಗೆ ಭೇದಿ, 4 ಮನೆಗಳು, ಒಂದೇ ನೀರಿನ ಮೂಲ",
+      "ವೃದ್ಧರಿಗೆ ಎದೆ ನೋವು ಇದೆ",
+    ],
+  },
+  Malayalam: {
+    name: "Malayalam",
+    nativeLabel: "മലയാളം",
+    code: "ml-IN",
+    speak: "അമർത്തി സംസാരിക്കുക",
+    listening: "കേൾക്കുന്നു… നിർത്താൻ വീണ്ടും അമർത്തുക",
+    samples: [
+      "Mahbubnagar, 3 പേർക്ക് പനി, 2 വീടുകൾ, ഇന്നലെ മുതൽ",
+      "Suryapet, 5 പേർക്ക് വയറിളക്കം, 4 വീടുകൾ, ഒരേ കുടിവെള്ള സ്രോതസ്സ്",
+      "വയോധികന് നെഞ്ചുവേദന ഉണ്ട്",
+    ],
+  },
 };
 
-export const LANGUAGE_LIST: LanguageName[] = ["English", "Telugu", "Hindi", "Marathi"];
+export const LANGUAGE_LIST: LanguageName[] = [
+  "English",
+  "Telugu",
+  "Hindi",
+  "Marathi",
+  "Tamil",
+  "Kannada",
+  "Malayalam",
+];
 
 export const VILLAGES: Village[] = [
   { name: "Mahbubnagar", x: 245, y: 280, corridor: "NH-44 South" },

@@ -2,6 +2,7 @@
 
 import { Mic, Radio } from "lucide-react";
 import { LANGUAGE_CONFIG, LANGUAGE_LIST } from "@/lib/data";
+import { UI_TEXT } from "@/lib/ui-i18n";
 import type { LanguageName } from "@/lib/types";
 
 interface HeaderProps {
@@ -11,6 +12,8 @@ interface HeaderProps {
 }
 
 export function Header({ lang, onLangChange, sarvamLive }: HeaderProps) {
+  const t = UI_TEXT[lang];
+
   return (
     <header className="sticky top-0 z-20 border-b border-[#1e3a5f] bg-[#07111f]/95 backdrop-blur-md">
       <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
@@ -24,16 +27,16 @@ export function Header({ lang, onLangChange, sarvamLive }: HeaderProps) {
                 Village <span className="text-emerald-400">Health</span>
               </h1>
               <p className="m-0 text-xs text-[#a9c3e8] sm:text-sm">
-                Voice, register photo &amp; phone alerts → verified early signal.
+                {t.subtitle}
               </p>
             </div>
           </div>
 
           <div className="flex shrink-0 flex-col items-end gap-1 sm:hidden">
             <span className="rounded-full border border-amber-500/70 bg-amber-950/90 px-2.5 py-0.5 text-[10px] font-extrabold tracking-wide text-amber-200">
-              DEMO DATA
+              {t.demoBadgeShort}
             </span>
-            <VoiceStatusBadge sarvamLive={sarvamLive} compact />
+            <VoiceStatusBadge lang={lang} sarvamLive={sarvamLive} compact />
           </div>
         </div>
 
@@ -41,9 +44,9 @@ export function Header({ lang, onLangChange, sarvamLive }: HeaderProps) {
           <span className="hidden rounded-full border border-white/10 bg-white/5 px-3 py-1 text-[10px] font-bold tracking-wide text-sky-200 lg:inline-flex">
             Saaras · 105B · Doc AI · Bulbul · Mayura
           </span>
-          <VoiceStatusBadge sarvamLive={sarvamLive} />
+          <VoiceStatusBadge lang={lang} sarvamLive={sarvamLive} />
           <span className="rounded-full border border-amber-500 bg-amber-950 px-3 py-1 text-[11px] font-extrabold tracking-wide text-amber-200">
-            SYNTHETIC DEMO DATA
+            {t.demoBadge}
           </span>
         </div>
       </div>
@@ -62,9 +65,9 @@ export function Header({ lang, onLangChange, sarvamLive }: HeaderProps) {
                 key={name}
                 type="button"
                 onClick={() => onLangChange(name)}
-                className={`min-h-10 shrink-0 rounded-full px-4 py-2 text-sm font-bold transition active:scale-[0.98] ${
+                className={`min-h-10 shrink-0 rounded-full px-4 py-2 text-sm font-bold transition active:scale-[0.96] ${
                   active
-                    ? "bg-emerald-600 text-white shadow-sm shadow-emerald-950"
+                    ? "bg-emerald-600 text-white shadow-sm shadow-emerald-950 scale-[1.03]"
                     : "bg-[#12365e] text-[#dbeafe] hover:bg-[#194678]"
                 }`}
               >
@@ -79,12 +82,16 @@ export function Header({ lang, onLangChange, sarvamLive }: HeaderProps) {
 }
 
 function VoiceStatusBadge({
+  lang,
   sarvamLive,
   compact = false,
 }: {
+  lang: LanguageName;
   sarvamLive: boolean | null;
   compact?: boolean;
 }) {
+  const t = UI_TEXT[lang];
+
   if (sarvamLive === null) {
     return (
       <span
@@ -93,7 +100,7 @@ function VoiceStatusBadge({
         } font-bold`}
       >
         <Radio className="h-3 w-3" aria-hidden="true" />
-        Checking voice…
+        {t.checkingVoice}
       </span>
     );
   }
@@ -105,7 +112,7 @@ function VoiceStatusBadge({
         } font-bold`}
       >
         <Radio className="h-3 w-3 text-emerald-400" aria-hidden="true" />
-        Sarvam Live
+        {t.sarvamLive}
       </span>
     );
   }
@@ -114,10 +121,9 @@ function VoiceStatusBadge({
       className={`inline-flex items-center gap-1 rounded-full border border-sky-500/60 bg-sky-950/80 text-sky-200 ${
         compact ? "px-2 py-0.5 text-[10px]" : "px-2.5 py-1 text-[11px]"
       } font-bold`}
-      title="Add SARVAM_API_KEY in .env.local to activate live Sarvam STT, TTS, and Translate"
     >
       <Radio className="h-3 w-3 text-sky-300" aria-hidden="true" />
-      {compact ? "Sim Voice" : "Demo Voice Mode"}
+      {compact ? t.simVoice : t.demoVoice}
     </span>
   );
 }

@@ -4,9 +4,11 @@ import { useMemo, useState } from "react";
 import { Building2, Route, ShieldAlert, Users } from "lucide-react";
 import { MAP_HUB, MAP_LANES, VILLAGES } from "@/lib/data";
 import { aggregateVillage, getVillageTier, tierColor } from "@/lib/triage";
-import type { HealthReport, Tier } from "@/lib/types";
+import { translateReportStatus, UI_TEXT } from "@/lib/ui-i18n";
+import type { HealthReport, LanguageName, Symptom, Tier } from "@/lib/types";
 
 interface VillageMapTabProps {
+  lang: LanguageName;
   reports: HealthReport[];
 }
 
@@ -14,8 +16,9 @@ function isElevated(tier: Tier): boolean {
   return tier === "Watch" || tier === "Verify" || tier === "Alert";
 }
 
-export function VillageMapTab({ reports }: VillageMapTabProps) {
+export function VillageMapTab({ lang, reports }: VillageMapTabProps) {
   const [selected, setSelected] = useState<string>("Mahbubnagar");
+  const t = UI_TEXT[lang];
 
   const villageStats = useMemo(() => {
     const map = new Map<
@@ -41,12 +44,16 @@ export function VillageMapTab({ reports }: VillageMapTabProps) {
         houses: agg.houses,
         reporters: agg.reporters,
         tier,
-        topSymptom: latest?.symptom ?? "None yet",
-        latestStatus: latest?.status ?? "No active reports",
+        topSymptom: latest?.symptom
+          ? t.symptoms[latest.symptom as Symptom] ?? latest.symptom
+          : t.map.noneYet,
+        latestStatus: latest?.status
+          ? translateReportStatus(latest.status, lang)
+          : t.map.noneYet,
       });
     }
     return map;
-  }, [reports]);
+  }, [reports, lang, t.symptoms, t.map.noneYet]);
 
   const selectedVillage = VILLAGES.find((v) => v.name === selected) ?? VILLAGES[0];
   const selectedStat = villageStats.get(selectedVillage.name)!;
@@ -58,14 +65,13 @@ export function VillageMapTab({ reports }: VillageMapTabProps) {
     <section className="vh-card p-4 sm:p-5">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="m-0 text-xl font-black">Village corridor map</h2>
+          <h2 className="m-0 text-xl font-black">{t.map.title}</h2>
           <p className="m-0 mt-0.5 text-xs text-[#a9c3e8]">
-            Highway &amp; feeder lanes highlight shared movement and active
-            watch/alert corridors.
+            {t.map.subtitle}
           </p>
         </div>
         <span className="rounded-full border border-white/10 bg-[#12365e] px-3 py-1 text-[11px] font-extrabold text-[#dbeafe]">
-          village level only · no names · no exact houses
+          {t.map.privacyPill}
         </span>
       </div>
 
@@ -379,7 +385,7 @@ export function VillageMapTab({ reports }: VillageMapTabProps) {
             <div className="flex items-start justify-between gap-2">
               <div>
                 <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#a9c3e8]">
-                  Selected Village
+                  {t.map.selectedVillage}
                 </div>
                 <h3 className="m-0 mt-0.5 text-lg font-black text-white">
                   {selectedVillage.name}
@@ -393,7 +399,7 @@ export function VillageMapTab({ reports }: VillageMapTabProps) {
                 className="shrink-0 rounded-full px-2.5 py-1 text-[11px] font-black text-slate-950"
                 style={{ backgroundColor: tierColor(selectedStat.tier) }}
               >
-                {selectedStat.tier}
+                {t.tiers[selectedStat.tier].label}
               </span>
             </div>
 
@@ -403,40 +409,40 @@ export function VillageMapTab({ reports }: VillageMapTabProps) {
                 <div className="mt-1 text-lg font-black text-white">
                   {selectedStat.people}
                 </div>
-                <div className="text-[10px] text-[#a9c3e8]">People</div>
+                <div className="text-[10px] text-[#a9c3e8]">{t.map.people}</div>
               </div>
               <div className="rounded-xl border border-white/10 bg-white/5 p-2">
                 <Building2 className="mx-auto h-3.5 w-3.5 text-sky-300" aria-hidden="true" />
                 <div className="mt-1 text-lg font-black text-white">
                   {selectedStat.houses}
                 </div>
-                <div className="text-[10px] text-[#a9c3e8]">Houses</div>
+                <div className="text-[10px] text-[#a9c3e8]">{t.map.houses}</div>
               </div>
               <div className="rounded-xl border border-white/10 bg-white/5 p-2">
                 <ShieldAlert className="mx-auto h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
                 <div className="mt-1 text-lg font-black text-white">
                   {selectedStat.reporters}
                 </div>
-                <div className="text-[10px] text-[#a9c3e8]">Reporters</div>
+                <div className="text-[10px] text-[#a9c3e8]">{t.map.reporters}</div>
               </div>
             </div>
 
             <div className="mt-3 rounded-xl border border-white/10 bg-black/25 p-3 text-xs leading-relaxed">
               <div>
-                <span className="font-bold text-[#a9c3e8]">Top symptom: </span>
+                <span className="font-bold text-[#a9c3e8]">{t.map.topSymptom}: </span>
                 <span className="font-extrabold text-white">
                   {selectedStat.topSymptom}
                 </span>
               </div>
               <div className="mt-1">
-                <span className="font-bold text-[#a9c3e8]">Status: </span>
+                <span className="font-bold text-[#a9c3e8]">{t.map.status}: </span>
                 <span className="text-emerald-200">
                   {selectedStat.latestStatus}
                 </span>
               </div>
               <div className="mt-2 border-t border-white/10 pt-2">
                 <span className="font-bold text-[#a9c3e8]">
-                  Connected lanes ({connectedLanes.length}):{" "}
+                  {t.map.connectedLanes} ({connectedLanes.length}):{" "}
                 </span>
                 <span className="text-sky-200">
                   {connectedLanes
@@ -456,12 +462,12 @@ export function VillageMapTab({ reports }: VillageMapTabProps) {
                   className="inline-block h-2.5 w-2.5 rounded-full"
                   style={{ backgroundColor: tierColor(tier) }}
                 />
-                {tier}
+                {t.tiers[tier].label}
               </span>
             ))}
             <span className="inline-flex items-center gap-1 font-bold text-orange-300">
               <span className="inline-block h-0.5 w-4 border-t-2 border-dashed border-orange-400" />
-              Active corridor
+              {t.map.activeCorridor}
             </span>
           </div>
         </aside>
@@ -500,7 +506,7 @@ export function VillageMapTab({ reports }: VillageMapTabProps) {
                 className="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-black text-slate-950"
                 style={{ backgroundColor: tierColor(stat.tier) }}
               >
-                {stat.tier}
+                {t.tiers[stat.tier].label}
               </span>
             </button>
           );

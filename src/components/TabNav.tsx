@@ -8,46 +8,67 @@ import {
   PhoneCall,
   Salad,
 } from "lucide-react";
-import type { TabId } from "@/lib/types";
-
-interface TabItem {
-  id: TabId;
-  label: string;
-  shortLabel: string;
-  icon: typeof Mic;
-  danger?: boolean;
-}
-
-const TABS: TabItem[] = [
-  { id: "report", label: "Report", shortLabel: "Report", icon: Mic },
-  { id: "map", label: "Village Map", shortLabel: "Map", icon: MapPin },
-  { id: "asha", label: "ASHA Queue", shortLabel: "ASHA", icon: ClipboardCheck },
-  {
-    id: "emergency",
-    label: "Emergency",
-    shortLabel: "108",
-    icon: PhoneCall,
-    danger: true,
-  },
-  { id: "wellness", label: "Wellness", shortLabel: "Wellness", icon: Salad },
-  { id: "firstaid", label: "First Aid", shortLabel: "First Aid", icon: Bandage },
-];
+import { UI_TEXT } from "@/lib/ui-i18n";
+import type { LanguageName, TabId } from "@/lib/types";
 
 interface TabNavProps {
+  lang: LanguageName;
   activeTab: TabId;
   queueCount: number;
   onSelectTab: (tab: TabId) => void;
 }
 
-export function TabNav({ activeTab, queueCount, onSelectTab }: TabNavProps) {
+export function TabNav({
+  lang,
+  activeTab,
+  queueCount,
+  onSelectTab,
+}: TabNavProps) {
+  const t = UI_TEXT[lang].tabs;
+
+  const tabs: Array<{
+    id: TabId;
+    label: string;
+    shortLabel: string;
+    icon: typeof Mic;
+    danger?: boolean;
+  }> = [
+    { id: "report", label: t.report, shortLabel: t.reportShort, icon: Mic },
+    { id: "map", label: t.map, shortLabel: t.mapShort, icon: MapPin },
+    {
+      id: "asha",
+      label: t.asha,
+      shortLabel: t.ashaShort,
+      icon: ClipboardCheck,
+    },
+    {
+      id: "emergency",
+      label: t.emergency,
+      shortLabel: "108",
+      icon: PhoneCall,
+      danger: true,
+    },
+    {
+      id: "wellness",
+      label: t.wellness,
+      shortLabel: t.wellnessShort,
+      icon: Salad,
+    },
+    {
+      id: "firstaid",
+      label: t.firstaid,
+      shortLabel: t.firstaidShort,
+      icon: Bandage,
+    },
+  ];
+
   return (
     <>
-      {/* Desktop / tablet horizontal tabs */}
       <nav
         className="mb-4 hidden flex-wrap gap-2 md:flex"
         aria-label="Main sections"
       >
-        {TABS.map(({ id, label, icon: Icon, danger }) => {
+        {tabs.map(({ id, label, icon: Icon, danger }) => {
           const active = id === activeTab;
           const base = active
             ? danger
@@ -76,13 +97,12 @@ export function TabNav({ activeTab, queueCount, onSelectTab }: TabNavProps) {
         })}
       </nav>
 
-      {/* Mobile sticky bottom navigation bar */}
       <nav
         className="fixed inset-x-0 bottom-0 z-30 border-t border-[#1e3a5f] bg-[#07111f]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
         aria-label="Mobile navigation"
       >
         <div className="grid grid-cols-6 gap-0.5 px-1 py-1.5">
-          {TABS.map(({ id, shortLabel, icon: Icon, danger }) => {
+          {tabs.map(({ id, shortLabel, icon: Icon, danger }) => {
             const active = id === activeTab;
             return (
               <button

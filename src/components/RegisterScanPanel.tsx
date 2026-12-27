@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { Camera, FileText, Loader2, Sparkles, Upload } from "lucide-react";
 import { LANGUAGE_CONFIG, SAMPLE_REGISTER_OCR } from "@/lib/data";
+import { UI_TEXT } from "@/lib/ui-i18n";
 import type { LanguageName } from "@/lib/types";
 import {
   pollRegisterJob,
@@ -31,6 +32,7 @@ export function RegisterScanPanel({
   const [ocrText, setOcrText] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const t = UI_TEXT[lang].register;
 
   async function runDemoScan(label: string) {
     setBusy(true);
@@ -122,18 +124,14 @@ export function RegisterScanPanel({
         <div>
           <h3 className="m-0 flex items-center gap-2 text-base font-black text-[#eef6ff]">
             <FileText className="h-4 w-4 text-sky-300" aria-hidden="true" />
-            Document AI · Register Photo
+            {t.title}
           </h3>
           <p className="mb-0 mt-1 text-xs leading-relaxed text-[#a9c3e8]">
-            Snap an ASHA / sub-centre register page or upload a PDF. Sarvam{" "}
-            <code className="rounded bg-white/10 px-1 text-[11px]">
-              /doc-ai/v1
-            </code>{" "}
-            reads the rows and passes them to Sarvam 105B to pre-fill the alert.
+            {t.subtitle}
           </p>
         </div>
         <span className="rounded-full border border-sky-400/35 bg-sky-950/60 px-2.5 py-0.5 text-[10px] font-extrabold text-sky-200">
-          {sarvamLive ? "LIVE OCR" : "DEMO OCR"}
+          {sarvamLive ? t.liveOcr : t.demoOcr}
         </span>
       </div>
 
@@ -158,7 +156,7 @@ export function RegisterScanPanel({
           ) : (
             <Camera className="h-4 w-4" aria-hidden="true" />
           )}
-          Snap / Upload Register
+          {t.uploadBtn}
         </button>
 
         <button
@@ -168,7 +166,7 @@ export function RegisterScanPanel({
           className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-white/15 bg-[#12365e] px-4 py-3 text-sm font-extrabold text-[#dbeafe] transition hover:bg-[#194678] active:scale-[0.98] disabled:opacity-60"
         >
           <Sparkles className="h-4 w-4 text-amber-300" aria-hidden="true" />
-          Try Sample Register
+          {t.sampleBtn}
         </button>
       </div>
 
@@ -199,7 +197,7 @@ export function RegisterScanPanel({
       {ocrText && (
         <div className="mt-3 rounded-xl border border-emerald-500/35 bg-emerald-950/35 p-3">
           <div className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-300">
-            Extracted register text
+            {t.extractedTitle}
           </div>
           <pre className="mb-0 mt-1 whitespace-pre-wrap font-sans text-xs leading-relaxed text-emerald-50">
             {ocrText}

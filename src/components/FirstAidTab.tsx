@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Bandage, Volume2 } from "lucide-react";
 import { LANGUAGE_CONFIG } from "@/lib/data";
 import { FIRST_AID_ITEMS_BY_LANG } from "@/lib/language-replies";
+import { UI_TEXT } from "@/lib/ui-i18n";
 import type { LanguageName } from "@/lib/types";
 import { playBase64Audio, synthesizeSpeech } from "@/lib/voice-client";
 
@@ -16,6 +17,7 @@ interface FirstAidTabProps {
 export function FirstAidTab({ lang, sarvamLive, onToast }: FirstAidTabProps) {
   const [speaking, setSpeaking] = useState(false);
   const items = FIRST_AID_ITEMS_BY_LANG[lang];
+  const t = UI_TEXT[lang].firstaid;
 
   async function handleListen() {
     if (!sarvamLive) {
@@ -46,7 +48,7 @@ export function FirstAidTab({ lang, sarvamLive, onToast }: FirstAidTabProps) {
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <h2 className="m-0 flex items-center gap-2 text-xl font-black">
           <Bandage className="h-5 w-5 text-sky-400" aria-hidden="true" />
-          First Aid
+          {t.title}
         </h2>
         <button
           type="button"
@@ -55,13 +57,10 @@ export function FirstAidTab({ lang, sarvamLive, onToast }: FirstAidTabProps) {
           className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-[#12365e] px-3.5 py-2 text-xs font-extrabold text-[#dbeafe] transition hover:bg-[#1a497d] disabled:opacity-60"
         >
           <Volume2 className="h-4 w-4" aria-hidden="true" />
-          {speaking ? "Speaking…" : `Listen (${lang})`}
+          {speaking ? t.speaking : `${t.listen} (${LANGUAGE_CONFIG[lang].nativeLabel})`}
         </button>
       </div>
-      <p className="mb-4 text-sm text-[#a9c3e8]">
-        Basic immediate steps only. No medicine name, no dose, no cure promise.
-        For danger signs, go to the PHC or call 108 right away.
-      </p>
+      <p className="mb-4 text-sm text-[#a9c3e8]">{t.subtitle}</p>
 
       <div className="grid gap-3 sm:grid-cols-2">
         {items.map((item, idx) => {

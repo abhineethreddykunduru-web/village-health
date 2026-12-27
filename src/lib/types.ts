@@ -1,6 +1,20 @@
-export type LanguageName = "English" | "Telugu" | "Hindi" | "Marathi";
+export type LanguageName =
+  | "English"
+  | "Telugu"
+  | "Hindi"
+  | "Marathi"
+  | "Tamil"
+  | "Kannada"
+  | "Malayalam";
 
-export type SarvamLangCode = "en-IN" | "te-IN" | "hi-IN" | "mr-IN";
+export type SarvamLangCode =
+  | "en-IN"
+  | "te-IN"
+  | "hi-IN"
+  | "mr-IN"
+  | "ta-IN"
+  | "kn-IN"
+  | "ml-IN";
 
 export type Symptom =
   | "Fever"
