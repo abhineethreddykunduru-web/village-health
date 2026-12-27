@@ -2,13 +2,10 @@
 
 import { useState } from "react";
 import { Bandage, Volume2 } from "lucide-react";
-import { FIRST_AID_ITEMS, LANGUAGE_CONFIG } from "@/lib/data";
+import { LANGUAGE_CONFIG } from "@/lib/data";
+import { FIRST_AID_ITEMS_BY_LANG } from "@/lib/language-replies";
 import type { LanguageName } from "@/lib/types";
-import {
-  playBase64Audio,
-  synthesizeSpeech,
-  translateText,
-} from "@/lib/voice-client";
+import { playBase64Audio, synthesizeSpeech } from "@/lib/voice-client";
 
 interface FirstAidTabProps {
   lang: LanguageName;
@@ -18,6 +15,7 @@ interface FirstAidTabProps {
 
 export function FirstAidTab({ lang, sarvamLive, onToast }: FirstAidTabProps) {
   const [speaking, setSpeaking] = useState(false);
+  const items = FIRST_AID_ITEMS_BY_LANG[lang];
 
   async function handleListen() {
     if (!sarvamLive) {
@@ -28,15 +26,10 @@ export function FirstAidTab({ lang, sarvamLive, onToast }: FirstAidTabProps) {
     }
     setSpeaking(true);
     try {
-      const englishText = FIRST_AID_ITEMS.map(
-        (item) => `${item.title}: ${item.text}`
-      ).join(" ");
+      const textToSpeak = items
+        .map((item) => `${item.title}: ${item.text}`)
+        .join(" ");
       const targetCode = LANGUAGE_CONFIG[lang].code;
-      const textToSpeak =
-        targetCode === "en-IN"
-          ? englishText
-          : (await translateText(englishText, "en-IN", targetCode))
-              .translated_text;
       const tts = await synthesizeSpeech(textToSpeak, targetCode);
       await playBase64Audio(tts.audioBase64, tts.mimeType);
     } catch (err) {
@@ -71,8 +64,8 @@ export function FirstAidTab({ lang, sarvamLive, onToast }: FirstAidTabProps) {
       </p>
 
       <div className="grid gap-3 sm:grid-cols-2">
-        {FIRST_AID_ITEMS.map((item, idx) => {
-          const isUrgent = idx === FIRST_AID_ITEMS.length - 1;
+        {items.map((item, idx) => {
+          const isUrgent = idx === items.length - 1;
           return (
             <article
               key={item.title}

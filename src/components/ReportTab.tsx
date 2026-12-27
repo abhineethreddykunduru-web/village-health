@@ -26,11 +26,9 @@ import {
 import {
   detectLanguageFromText,
   EMERGENCY_REPLIES,
-  GENERAL_CARE_REPLIES,
+  getPersonalCareReply,
   isEmergencyMessage,
-  isKneeOrJointMessage,
   isPersonalCareMessage,
-  KNEE_CARE_REPLIES,
   OPTIONAL_FOLLOW_UPS,
   resolveSpokenLanguage,
 } from "@/lib/language-replies";
@@ -303,9 +301,7 @@ export function ReportTab({
                   (resolvedLang === "English" ||
                     detectLanguageFromText(res.careAnswer) === resolvedLang)
                   ? res.careAnswer
-                  : isKneeOrJointMessage(combined)
-                    ? KNEE_CARE_REPLIES[resolvedLang]
-                    : GENERAL_CARE_REPLIES[resolvedLang])
+                  : getPersonalCareReply(combined, resolvedLang))
               : null;
         const localizedFollow =
           finalIntent === "emergency"
@@ -356,9 +352,7 @@ export function ReportTab({
     }
 
     if (personalCheck) {
-      const care = isKneeOrJointMessage(combined)
-        ? KNEE_CARE_REPLIES[replyLang]
-        : GENERAL_CARE_REPLIES[replyLang];
+      const care = getPersonalCareReply(combined, replyLang);
       const optionalFollow = OPTIONAL_FOLLOW_UPS[replyLang];
       const input = applyParsedFields(
         raw,
@@ -804,9 +798,12 @@ export function ReportTab({
     }
     setSpeakingId(id);
     try {
-      const targetCode = LANGUAGE_CONFIG[lang].code;
-      let toSpeak = alreadyTranslated ?? englishText;
-      if (!alreadyTranslated && targetCode !== "en-IN") {
+      const rawText = alreadyTranslated ?? englishText;
+      const scriptLang = detectLanguageFromText(rawText);
+      const effectiveLang = scriptLang ?? lang;
+      const targetCode = LANGUAGE_CONFIG[effectiveLang].code;
+      let toSpeak = rawText;
+      if (!alreadyTranslated && !scriptLang && targetCode !== "en-IN") {
         const res = await translateText(englishText, "en-IN", targetCode);
         toSpeak = res.translated_text;
       }
@@ -1194,7 +1191,7 @@ export function ReportTab({
             <p className="mb-0 mt-2 text-sm leading-relaxed text-blue-50">
               {readbackTranslated ?? readbackText}
             </p>
-            {readbackTranslated && (
+            {readbackTranslated && readbackTranslated !== readbackText && (
               <p className="mb-0 mt-1 text-xs text-blue-200/80">
                 {readbackText}
               </p>

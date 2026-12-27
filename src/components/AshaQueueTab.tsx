@@ -12,6 +12,10 @@ import {
   XCircle,
 } from "lucide-react";
 import { LANGUAGE_CONFIG } from "@/lib/data";
+import {
+  detectLanguageFromText,
+  resolveSpokenLanguage,
+} from "@/lib/language-replies";
 import { checkHealthTextSafety } from "@/lib/safety";
 import { tierColor } from "@/lib/triage";
 import type {
@@ -79,7 +83,12 @@ export function AshaQueueTab({
       r.status !== "Closed false"
   );
 
-  function saveNote(reportId: string, text: string, originalText?: string) {
+  function saveNote(
+    reportId: string,
+    text: string,
+    originalText?: string,
+    noteLang?: LanguageName
+  ) {
     const safety = checkHealthTextSafety(text);
     if (!safety.safe) {
       onToast(
@@ -87,6 +96,7 @@ export function AshaQueueTab({
       );
       return;
     }
+    const resolvedLang = noteLang ?? detectLanguageFromText(text) ?? lang;
     onAddNote(reportId, {
       id: `note-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       text: text.trim(),
@@ -95,7 +105,7 @@ export function AshaQueueTab({
         hour: "2-digit",
         minute: "2-digit",
       }),
-      language: lang,
+      language: resolvedLang,
     });
     onToast("ASHA field note saved.");
   }
@@ -105,7 +115,7 @@ export function AshaQueueTab({
     try {
       const stt = await transcribeAudio(
         blob,
-        LANGUAGE_CONFIG[lang].code,
+        "unknown",
         `asha-note.${ext}`
       );
       const raw = stt.transcript.trim();
@@ -114,6 +124,7 @@ export function AshaQueueTab({
         return;
       }
 
+      const noteLang = resolveSpokenLanguage(raw, stt.language_code, lang);
       let finalNote = raw;
       try {
         finalNote = await summarizeAshaNoteWithBrain(raw);
@@ -121,7 +132,12 @@ export function AshaQueueTab({
         // Keep raw transcript if 105B summary fails
       }
 
-      saveNote(reportId, finalNote, finalNote !== raw ? raw : undefined);
+      saveNote(
+        reportId,
+        finalNote,
+        finalNote !== raw ? raw : undefined,
+        detectLanguageFromText(finalNote) ?? noteLang
+      );
     } catch (err) {
       if (err instanceof SarvamClientError && err.code === "NOT_CONFIGURED") {
         saveNote(
@@ -210,7 +226,11 @@ export function AshaQueueTab({
     }
     setSpeakingNoteId(note.id);
     try {
-      const tts = await synthesizeSpeech(note.text, "en-IN");
+      const noteLang = detectLanguageFromText(note.text) ?? note.language ?? lang;
+      const tts = await synthesizeSpeech(
+        note.text,
+        LANGUAGE_CONFIG[noteLang].code
+      );
       await playBase64Audio(tts.audioBase64, tts.mimeType);
     } catch (err) {
       onToast(err instanceof Error ? err.message : "Could not play note.");

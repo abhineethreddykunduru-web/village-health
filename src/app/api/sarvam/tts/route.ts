@@ -1,4 +1,8 @@
 import { NextResponse } from "next/server";
+import {
+  detectLanguageFromText,
+  LANGUAGE_TO_CODE,
+} from "@/lib/language-replies";
 import { checkHealthTextSafety } from "@/lib/safety";
 import {
   getSarvamApiKey,
@@ -69,7 +73,13 @@ export async function POST(req: Request) {
 
   const rawLang =
     typeof body.language_code === "string" ? body.language_code.trim() : "en-IN";
-  const languageCode = SARVAM_LANG_CODES.has(rawLang) ? rawLang : "en-IN";
+  const detectedLang = detectLanguageFromText(text);
+  // Always ensure Bulbul TTS speaks native Telugu/Hindi/Marathi scripts in the matching language code.
+  const languageCode = detectedLang
+    ? LANGUAGE_TO_CODE[detectedLang]
+    : SARVAM_LANG_CODES.has(rawLang)
+      ? rawLang
+      : "en-IN";
 
   const rawSpeaker =
     typeof body.speaker === "string"

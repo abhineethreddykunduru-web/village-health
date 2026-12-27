@@ -3,11 +3,9 @@ import { CONTEXTS, SYMPTOMS, VILLAGES } from "@/lib/data";
 import {
   detectLanguageFromText,
   EMERGENCY_REPLIES,
-  GENERAL_CARE_REPLIES,
+  getPersonalCareReply,
   isEmergencyMessage,
-  isKneeOrJointMessage,
   isPersonalCareMessage,
-  KNEE_CARE_REPLIES,
   OPTIONAL_FOLLOW_UPS,
 } from "@/lib/language-replies";
 import { checkHealthTextSafety } from "@/lib/safety";
@@ -229,9 +227,7 @@ export async function POST(req: Request) {
       if (intent === "emergency" && !safeCareAnswer) {
         safeCareAnswer = EMERGENCY_REPLIES[language];
       } else if (intent === "personal_question" && !safeCareAnswer) {
-        safeCareAnswer = isKneeOrJointMessage(text)
-          ? KNEE_CARE_REPLIES[language]
-          : GENERAL_CARE_REPLIES[language];
+        safeCareAnswer = getPersonalCareReply(text, language);
       }
 
       const safeReasoning =
