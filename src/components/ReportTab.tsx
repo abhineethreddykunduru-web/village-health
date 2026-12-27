@@ -92,11 +92,16 @@ interface ReportTabProps {
   onToast: (message: string) => void;
 }
 
-const TIER_ITEMS: Array<{ tier: Tier; sub: string; textClass: string }> = [
-  { tier: "Log", sub: "record only", textClass: "text-emerald-300" },
-  { tier: "Watch", sub: "rising", textClass: "text-yellow-300" },
-  { tier: "Verify", sub: "ASHA check", textClass: "text-orange-300" },
-  { tier: "Alert", sub: "officer action", textClass: "text-red-300" },
+const TIER_ITEMS: Array<{
+  tier: Tier;
+  sub: string;
+  textClass: string;
+  dotColor: string;
+}> = [
+  { tier: "Log", sub: "record only", textClass: "text-[#165A38]", dotColor: "#1F6E47" },
+  { tier: "Watch", sub: "rising", textClass: "text-[#9A5B08]", dotColor: "#C5890A" },
+  { tier: "Verify", sub: "ASHA check", textClass: "text-[#B45309]", dotColor: "#D97706" },
+  { tier: "Alert", sub: "officer action", textClass: "text-[#B42318]", dotColor: "#DC2626" },
 ];
 
 export function ReportTab({
@@ -868,10 +873,10 @@ export function ReportTab({
   return (
     <div className="grid gap-4 lg:grid-cols-[1.06fr_0.94fr]">
       {/* Left column: Multi-channel input & report form */}
-      <div className="vh-card p-4 sm:p-5">
+      <div className="vh-card p-5 sm:p-6">
         {/* 3-mode input switcher */}
         <div
-          className="mb-4 grid grid-cols-3 gap-1.5 rounded-2xl border border-white/10 bg-[#061526] p-1"
+          className="mb-5 grid grid-cols-3 gap-1.5 rounded-2xl border border-[#DDD5C4] bg-[#F0EBE0] p-1"
           role="tablist"
           aria-label="Report input channel"
         >
@@ -890,8 +895,8 @@ export function ReportTab({
                 onClick={() => setInputMode(id)}
                 className={`inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-xs font-extrabold transition ${
                   active
-                    ? "bg-emerald-600 text-white shadow-sm"
-                    : "text-[#a9c3e8] hover:bg-white/5 hover:text-white"
+                    ? "bg-[#165A38] text-[#F7F3EA] shadow-sm"
+                    : "text-[#4A594C] hover:bg-white/75 hover:text-[#1A261E]"
                 }`}
               >
                 <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -904,13 +909,13 @@ export function ReportTab({
 
         {inputMode === "voice" && (
           <>
-            <div className="flex flex-col items-center py-2 text-center">
+            <div className="flex flex-col items-center py-3 text-center">
               <button
                 type="button"
                 onClick={handleMicClick}
                 disabled={Boolean(voiceBusy)}
                 aria-label={isRecording ? "Stop recording" : meta.speak}
-                className={`inline-flex h-28 w-28 items-center justify-center rounded-full text-white transition active:scale-95 disabled:opacity-70 sm:h-32 sm:w-32 ${
+                className={`inline-flex h-28 w-28 items-center justify-center rounded-full text-[#F7F3EA] transition active:scale-95 disabled:opacity-70 sm:h-32 sm:w-32 ${
                   isRecording ? "vh-mic-btn-listening" : "vh-mic-btn"
                 }`}
               >
@@ -929,14 +934,14 @@ export function ReportTab({
                 )}
               </button>
 
-              <p className="mb-1 mt-4 text-lg font-black text-[#eef6ff] sm:text-xl">
+              <p className="mb-1 mt-5 text-lg font-black tracking-[-0.015em] text-[#1A261E] sm:text-xl">
                 {voiceBusy
                   ? voiceBusy
                   : isRecording
                     ? `${meta.listening} (${String(recordSeconds).padStart(2, "0")}s / ${MAX_RECORD_SECONDS}s)`
                     : meta.speak}
               </p>
-              <p className="m-0 max-w-md text-xs leading-relaxed text-[#a9c3e8]">
+              <p className="m-0 max-w-md text-xs leading-relaxed text-[#566458]">
                 {sarvamLive ? t.report.micSubLive : t.report.micSubDemo}
               </p>
             </div>
@@ -947,9 +952,9 @@ export function ReportTab({
                   key={idx}
                   type="button"
                   onClick={() => runSample(idx)}
-                  className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-white/10 bg-[#12365e] px-3.5 py-1.5 text-xs font-bold text-[#dbeafe] transition hover:bg-[#194678] active:scale-95"
+                  className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-[#D6CEBC] bg-[#FBF9F4] px-3.5 py-1.5 text-xs font-bold text-[#2B3A2F] transition hover:border-[#B4D1BD] hover:bg-[#EAF3EC] active:scale-95"
                 >
-                  <Play className="h-3 w-3 fill-current" aria-hidden="true" />
+                  <Play className="h-3 w-3 fill-current text-[#165A38]" aria-hidden="true" />
                   {t.report.sample} {idx + 1}
                 </button>
               ))}
@@ -988,7 +993,7 @@ export function ReportTab({
         <div className="mt-4">
           <label
             htmlFor="vh-transcript"
-            className="text-xs font-extrabold uppercase tracking-wider text-[#a9c3e8]"
+            className="text-xs font-extrabold uppercase tracking-wider text-[#566458]"
           >
             {t.report.transcriptLabel}
           </label>
@@ -1004,22 +1009,22 @@ export function ReportTab({
             className="vh-input mt-1.5 resize-y"
           />
           {translatedText && (
-            <div className="vh-enter-snap mt-1.5 rounded-xl border border-sky-500/35 bg-sky-950/40 px-3 py-2 text-xs text-sky-100">
-              <span className="font-extrabold text-sky-300">
+            <div className="vh-enter-snap mt-1.5 rounded-xl border border-[#B2CDD6] bg-[#E6F0F3] px-3 py-2 text-xs text-[#1A261E]">
+              <span className="font-extrabold text-[#1D4E5F]">
                 Mayura (English):{" "}
               </span>
               {translatedText}
             </div>
           )}
           {(brainReasoning || followUpQuestion) && (
-            <div className="vh-enter-snap mt-1.5 rounded-xl border border-violet-400/35 bg-violet-950/35 px-3 py-2 text-xs text-violet-100">
-              <div className="flex items-center gap-1.5 font-extrabold text-violet-300">
+            <div className="vh-enter-snap mt-1.5 rounded-xl border border-[#B4D1BD] bg-[#E6F1E9] px-3 py-2 text-xs text-[#1A261E]">
+              <div className="flex items-center gap-1.5 font-extrabold text-[#165A38]">
                 <Brain className="h-3.5 w-3.5" aria-hidden="true" />
                 {t.report.brainTitle}
               </div>
               {brainReasoning && <p className="mb-0 mt-1">{brainReasoning}</p>}
               {followUpQuestion && (
-                <p className="mb-0 mt-1 text-amber-200">
+                <p className="mb-0 mt-1 font-medium text-[#8A4F07]">
                   {t.report.followUpLabel} {followUpQuestion}
                 </p>
               )}
@@ -1031,7 +1036,7 @@ export function ReportTab({
           <div>
             <label
               htmlFor="vh-village"
-              className="text-xs font-extrabold uppercase tracking-wider text-[#a9c3e8]"
+              className="text-xs font-extrabold uppercase tracking-wider text-[#566458]"
             >
               {t.report.village}
             </label>
@@ -1052,7 +1057,7 @@ export function ReportTab({
           <div>
             <label
               htmlFor="vh-symptom"
-              className="text-xs font-extrabold uppercase tracking-wider text-[#a9c3e8]"
+              className="text-xs font-extrabold uppercase tracking-wider text-[#566458]"
             >
               {t.report.symptom}
             </label>
@@ -1073,7 +1078,7 @@ export function ReportTab({
           <div>
             <label
               htmlFor="vh-people"
-              className="text-xs font-extrabold uppercase tracking-wider text-[#a9c3e8]"
+              className="text-xs font-extrabold uppercase tracking-wider text-[#566458]"
             >
               {t.report.people}
             </label>
@@ -1091,7 +1096,7 @@ export function ReportTab({
           <div>
             <label
               htmlFor="vh-houses"
-              className="text-xs font-extrabold uppercase tracking-wider text-[#a9c3e8]"
+              className="text-xs font-extrabold uppercase tracking-wider text-[#566458]"
             >
               {t.report.houses}
             </label>
@@ -1109,7 +1114,7 @@ export function ReportTab({
           <div>
             <label
               htmlFor="vh-reporter"
-              className="text-xs font-extrabold uppercase tracking-wider text-[#a9c3e8]"
+              className="text-xs font-extrabold uppercase tracking-wider text-[#566458]"
             >
               {t.report.reporter}
             </label>
@@ -1130,7 +1135,7 @@ export function ReportTab({
           <div>
             <label
               htmlFor="vh-context"
-              className="text-xs font-extrabold uppercase tracking-wider text-[#a9c3e8]"
+              className="text-xs font-extrabold uppercase tracking-wider text-[#566458]"
             >
               {t.report.context}
             </label>
@@ -1149,12 +1154,12 @@ export function ReportTab({
           </div>
         </div>
 
-        <label className="mt-3 flex cursor-pointer items-start gap-2.5 rounded-xl border border-[#1e3a5f] bg-[#07182c] p-3 text-xs font-semibold leading-snug text-[#dbeafe]">
+        <label className="mt-3 flex cursor-pointer items-start gap-2.5 rounded-xl border border-[#DDD5C4] bg-[#FBF9F4] p-3 text-xs font-semibold leading-snug text-[#2B3A2F]">
           <input
             type="checkbox"
             checked={severity}
             onChange={(e) => setSeverity(e.target.checked)}
-            className="mt-0.5 h-4 w-4 shrink-0 accent-amber-500"
+            className="mt-0.5 h-4 w-4 shrink-0 accent-[#B45309]"
           />
           <span>{t.report.dangerSign}</span>
         </label>
@@ -1163,15 +1168,15 @@ export function ReportTab({
           type="button"
           onClick={() => void handleUnderstand()}
           disabled={Boolean(voiceBusy)}
-          className="mt-4 min-h-12 w-full rounded-full bg-emerald-600 px-5 py-3.5 text-base font-black text-white shadow-lg shadow-emerald-950/50 transition hover:bg-emerald-500 active:scale-[0.98] disabled:opacity-60"
+          className="mt-4 min-h-12 w-full rounded-full bg-[#165A38] px-5 py-3.5 text-base font-black text-[#F7F3EA] shadow-sm transition hover:bg-[#124A2E] active:scale-[0.98] disabled:opacity-60"
         >
           {t.report.understandBtn}
         </button>
 
         {pending && (
-          <div className="vh-enter-snap mt-4 rounded-2xl border border-blue-500/80 bg-[#172554] p-4">
+          <div className="vh-enter-snap mt-4 rounded-2xl border border-[#B2CDD6] bg-[#E6F0F3] p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <strong className="text-sm font-black text-blue-100">
+              <strong className="text-sm font-black text-[#1D4E5F]">
                 {t.report.readbackTitle} ({meta.nativeLabel})
               </strong>
               <button
@@ -1180,17 +1185,17 @@ export function ReportTab({
                   void handleSpeak("readback", readbackText, readbackTranslated)
                 }
                 disabled={speakingId === "readback"}
-                className="inline-flex min-h-8 items-center gap-1.5 rounded-full bg-blue-600 px-3 py-1 text-xs font-bold text-white transition hover:bg-blue-500 disabled:opacity-60"
+                className="inline-flex min-h-8 items-center gap-1.5 rounded-full bg-[#1D4E5F] px-3 py-1 text-xs font-bold text-white transition hover:bg-[#163D4B] disabled:opacity-60"
               >
                 <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
                 {speakingId === "readback" ? t.report.speaking : t.report.listen}
               </button>
             </div>
-            <p className="mb-0 mt-2 text-sm leading-relaxed text-blue-50">
+            <p className="mb-0 mt-2 text-sm leading-relaxed text-[#1A261E]">
               {readbackTranslated ?? readbackText}
             </p>
             {readbackTranslated && readbackTranslated !== readbackText && (
-              <p className="mb-0 mt-1 text-xs text-blue-200/80">
+              <p className="mb-0 mt-1 text-xs text-[#4A594C]">
                 {readbackText}
               </p>
             )}
@@ -1198,7 +1203,7 @@ export function ReportTab({
               <button
                 type="button"
                 onClick={handleSave}
-                className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-emerald-600 px-4 py-2 text-sm font-extrabold text-white transition hover:bg-emerald-500 active:scale-95"
+                className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-[#165A38] px-4 py-2 text-sm font-extrabold text-white transition hover:bg-[#124A2E] active:scale-95"
               >
                 <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                 {t.report.yesSave}
@@ -1206,7 +1211,7 @@ export function ReportTab({
               <button
                 type="button"
                 onClick={() => setPending(null)}
-                className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-[#12365e] px-4 py-2 text-sm font-extrabold text-[#dbeafe] transition hover:bg-[#194678] active:scale-95"
+                className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[#D6CEBC] bg-white px-4 py-2 text-sm font-extrabold text-[#2B3A2F] transition hover:bg-[#F0EBE0] active:scale-95"
               >
                 <Pencil className="h-4 w-4" aria-hidden="true" />
                 {t.report.noEdit}
@@ -1215,30 +1220,36 @@ export function ReportTab({
           </div>
         )}
 
-        <p className="mb-0 mt-4 text-xs leading-relaxed text-[#a9c3e8]">
+        <p className="mb-0 mt-4 text-xs leading-relaxed text-[#566458]">
           {t.report.safetyNote}
         </p>
       </div>
 
       {/* Right column: Signal level, why-flagged, demo flow, reports today */}
-      <div className="vh-card p-4 sm:p-5">
-        <h2 className="m-0 text-xl font-black">{t.report.signalLevel}</h2>
+      <div className="vh-card p-5 sm:p-6">
+        <h2 className="m-0 text-xl font-black tracking-[-0.02em] text-[#1A261E]">
+          {t.report.signalLevel}
+        </h2>
         <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
           {TIER_ITEMS.map((item) => {
             const isActive = item.tier === activeTier;
             return (
               <div
                 key={item.tier}
-                className={`rounded-2xl border p-3 text-center transition ${
+                className={`rounded-xl border p-3 text-center transition ${
                   isActive
-                    ? "border-white/60 bg-[#102b4a] ring-2 ring-white/25"
-                    : "border-[#2a4d77] bg-[#0a1d33]"
+                    ? "border-[#165A38] bg-[#E6F1E9] ring-1 ring-[#165A38]/25"
+                    : "border-[#DDD5C4] bg-[#FBF9F4]"
                 }`}
               >
-                <div className={`text-sm font-black ${item.textClass}`}>
-                  ● {t.tiers[item.tier].label}
+                <div className={`flex items-center justify-center gap-1 text-sm font-black ${item.textClass}`}>
+                  <span
+                    className="inline-block h-2 w-2 rounded-full"
+                    style={{ backgroundColor: item.dotColor }}
+                  />
+                  {t.tiers[item.tier].label}
                 </div>
-                <small className="mt-0.5 block text-[11px] font-semibold text-[#a9c3e8]">
+                <small className="mt-0.5 block text-[11px] font-semibold text-[#566458]">
                   {t.tiers[item.tier].sub}
                 </small>
               </div>
@@ -1247,14 +1258,16 @@ export function ReportTab({
         </div>
 
         <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
-          <h3 className="m-0 text-base font-black">{t.report.whyFlagged}</h3>
+          <h3 className="m-0 text-base font-black text-[#1A261E]">
+            {t.report.whyFlagged}
+          </h3>
           {whyState && (
             <div className="flex flex-wrap gap-1.5">
               <button
                 type="button"
                 onClick={() => void handleExplainWithBrain()}
                 disabled={Boolean(voiceBusy)}
-                className="inline-flex min-h-8 items-center gap-1 rounded-full bg-violet-700/80 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-violet-600 disabled:opacity-60"
+                className="inline-flex min-h-8 items-center gap-1 rounded-full bg-[#165A38] px-2.5 py-1 text-[11px] font-bold text-white hover:bg-[#124A2E] disabled:opacity-60"
               >
                 <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
                 {t.report.explain105b}
@@ -1263,7 +1276,7 @@ export function ReportTab({
                 <button
                   type="button"
                   onClick={() => void handleTranslateWhy()}
-                  className="inline-flex min-h-8 items-center gap-1 rounded-full bg-[#12365e] px-2.5 py-1 text-[11px] font-bold text-[#dbeafe] hover:bg-[#194678]"
+                  className="inline-flex min-h-8 items-center gap-1 rounded-full border border-[#D6CEBC] bg-white px-2.5 py-1 text-[11px] font-bold text-[#2B3A2F] hover:bg-[#EAF3EC]"
                 >
                   <Languages className="h-3.5 w-3.5" aria-hidden="true" />
                   {t.report.translate}
@@ -1279,7 +1292,7 @@ export function ReportTab({
                   )
                 }
                 disabled={speakingId === "why"}
-                className="inline-flex min-h-8 items-center gap-1 rounded-full bg-[#12365e] px-2.5 py-1 text-[11px] font-bold text-[#dbeafe] hover:bg-[#194678] disabled:opacity-60"
+                className="inline-flex min-h-8 items-center gap-1 rounded-full border border-[#D6CEBC] bg-white px-2.5 py-1 text-[11px] font-bold text-[#2B3A2F] hover:bg-[#EAF3EC] disabled:opacity-60"
               >
                 <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
                 {speakingId === "why" ? t.report.speaking : t.report.listen}
@@ -1288,18 +1301,18 @@ export function ReportTab({
           )}
         </div>
 
-        <div className="mt-2 rounded-2xl border border-dashed border-amber-500 bg-[#111827] p-4 text-sm leading-relaxed">
+        <div className="mt-2 rounded-2xl border border-dashed border-[#D6A656] bg-[#FCF7EA] p-4 text-sm leading-relaxed">
           {whyState ? (
             <>
-              <div className="font-black" style={{ color: tierColor(whyState.tier) }}>
+              <div className="font-black" style={{ color: tierColor(whyState.tier) === "#34d399" ? "#165A38" : tierColor(whyState.tier) === "#fde047" ? "#9A5B08" : "#B42318" }}>
                 {t.tiers[whyState.tier].label}
               </div>
-              <p className="mb-0 mt-1 text-[#eef6ff]">
+              <p className="mb-0 mt-1 text-[#1A261E]">
                 {whyTranslated ?? `${whyState.summary} ${whyState.guidance}`}
               </p>
               {brainWhyText && (
-                <p className="mb-0 mt-2 rounded-xl border border-violet-500/30 bg-violet-950/35 px-3 py-2 text-xs text-violet-100">
-                  <strong className="text-violet-300">{t.report.brainTitle}: </strong>
+                <p className="mb-0 mt-2 rounded-xl border border-[#B4D1BD] bg-[#E6F1E9] px-3 py-2 text-xs text-[#1A261E]">
+                  <strong className="text-[#165A38]">{t.report.brainTitle}: </strong>
                   {brainWhyText}
                 </p>
               )}
@@ -1308,7 +1321,7 @@ export function ReportTab({
                   {whyState.factors.map((f) => (
                     <span
                       key={f}
-                      className="rounded-full border border-amber-500/40 bg-amber-950/50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-200"
+                      className="rounded-full border border-[#E0B973] bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#8A4F07]"
                     >
                       {translateWhyFactor(f, lang)}
                     </span>
@@ -1317,25 +1330,27 @@ export function ReportTab({
               )}
             </>
           ) : (
-            <span className="text-[#a9c3e8]">{t.report.whyEmpty}</span>
+            <span className="text-[#566458]">{t.report.whyEmpty}</span>
           )}
         </div>
 
-        <h3 className="mb-1.5 mt-5 text-base font-black">{t.report.demoFlowTitle}</h3>
-        <ol className="m-0 list-decimal space-y-1 pl-5 text-xs leading-relaxed text-[#a9c3e8]">
+        <h3 className="mb-1.5 mt-5 text-base font-black text-[#1A261E]">
+          {t.report.demoFlowTitle}
+        </h3>
+        <ol className="m-0 list-decimal space-y-1 pl-5 text-xs leading-relaxed text-[#566458]">
           {t.report.demoSteps.map((s) => (
             <li key={s}>{s}</li>
           ))}
         </ol>
 
         <div className="mb-2 mt-5 flex items-center justify-between gap-2">
-          <h3 className="m-0 text-base font-black">
+          <h3 className="m-0 text-base font-black text-[#1A261E]">
             {t.report.reportsToday} ({reports.length})
           </h3>
           <button
             type="button"
             onClick={onResetDemo}
-            className="inline-flex min-h-8 items-center gap-1 rounded-full bg-[#12365e] px-3 py-1 text-[11px] font-bold text-[#dbeafe] hover:bg-[#194678]"
+            className="inline-flex min-h-8 items-center gap-1 rounded-full border border-[#D6CEBC] bg-white px-3 py-1 text-[11px] font-bold text-[#2B3A2F] hover:bg-[#EAF3EC]"
           >
             <RotateCcw className="h-3 w-3" aria-hidden="true" />
             {t.report.resetDemo}
@@ -1346,26 +1361,26 @@ export function ReportTab({
           {reports.map((r) => (
             <div
               key={r.id}
-              className="flex items-center justify-between gap-3 rounded-2xl border border-[#1e3a5f] bg-[#0a1d33] p-3"
+              className="flex items-center justify-between gap-3 rounded-xl border border-[#DDD5C4] bg-[#FBF9F4] p-3"
             >
               <div className="min-w-0">
-                <div className="flex items-center gap-2 text-sm font-extrabold text-[#eef6ff]">
+                <div className="flex items-center gap-2 text-sm font-extrabold text-[#1A261E]">
                   <span
-                    className="inline-block h-3 w-3 shrink-0 rounded-full"
+                    className="inline-block h-2.5 w-2.5 shrink-0 rounded-full"
                     style={{ backgroundColor: tierColor(r.tier) }}
                   />
                   <span className="truncate">
                     {r.village} · {t.symptoms[r.symptom] ?? r.symptom}
                   </span>
                 </div>
-                <div className="mt-0.5 text-xs text-[#a9c3e8]">
+                <div className="mt-0.5 text-xs text-[#566458]">
                   {r.people} {t.report.peopleWord} · {r.houses}{" "}
                   {t.report.housesWord} · {t.reporters[r.reporter] ?? r.reporter} ·{" "}
                   {translateReportStatus(r.status, lang)}
                 </div>
               </div>
               <span
-                className="shrink-0 rounded-full px-2.5 py-1 text-[11px] font-black text-slate-950"
+                className="shrink-0 rounded-full px-2.5 py-1 text-[11px] font-black text-[#1A261E]"
                 style={{ backgroundColor: tierColor(r.tier) }}
               >
                 {t.tiers[r.tier].label}

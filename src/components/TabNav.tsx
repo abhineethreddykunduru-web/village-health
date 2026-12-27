@@ -73,30 +73,36 @@ export function TabNav({
   return (
     <>
       <nav
-        className="mb-4 hidden flex-wrap gap-2 md:flex"
+        className="mb-4 hidden flex-wrap gap-1.5 md:flex"
         aria-label="Main sections"
       >
         {tabs.map(({ id, label, icon: Icon, danger }) => {
           const active = id === activeTab;
           const base = active
             ? danger
-              ? "bg-red-600 text-white"
-              : "bg-emerald-600 text-white"
+              ? "border-[#B42318] bg-[#B42318] text-white shadow-sm"
+              : "border-[#165A38] bg-[#165A38] text-[#F7F3EA] shadow-sm"
             : danger
-              ? "bg-red-950/70 text-red-200 ring-1 ring-red-500/40 hover:bg-red-900/70"
-              : "bg-[#12365e] text-[#dbeafe] hover:bg-[#194678]";
+              ? "border-[#E9B5B0] bg-[#FDECEC] text-[#9A1D14] hover:bg-[#FADADA]"
+              : "border-[#D6CEBC] bg-white text-[#2B3A2F] hover:border-[#B4D1BD] hover:bg-[#EAF3EC]";
 
           return (
             <button
               key={id}
               type="button"
               onClick={() => onSelectTab(id)}
-              className={`relative inline-flex min-h-11 items-center gap-2 rounded-full px-4 py-2 text-sm font-extrabold transition active:scale-[0.98] ${base}`}
+              className={`relative inline-flex min-h-10 items-center gap-2 rounded-full border px-4 py-2 text-sm font-bold transition active:scale-[0.98] ${base}`}
             >
               <Icon className="h-4 w-4" aria-hidden="true" />
               <span>{label}</span>
               {id === "asha" && queueCount > 0 && (
-                <span className="ml-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-400 px-1.5 text-[11px] font-black text-slate-950">
+                <span
+                  className={`ml-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-black ${
+                    active
+                      ? "bg-[#FCF0DA] text-[#8A4F07]"
+                      : "bg-[#B45309] text-white"
+                  }`}
+                >
                   {queueCount}
                 </span>
               )}
@@ -106,7 +112,7 @@ export function TabNav({
       </nav>
 
       <nav
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-[#1e3a5f] bg-[#07111f]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-[#DDD5C4] bg-[#F7F3EA]/96 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
         aria-label="Mobile navigation"
       >
         <div className="grid grid-cols-7 gap-0.5 px-1 py-1.5">
@@ -120,17 +126,17 @@ export function TabNav({
                 className={`relative flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 text-[10px] font-extrabold transition active:scale-95 ${
                   active
                     ? danger
-                      ? "bg-red-600/25 text-red-300 ring-1 ring-red-500/50"
-                      : "bg-emerald-600/20 text-emerald-300 ring-1 ring-emerald-500/40"
+                      ? "bg-[#FDECEC] text-[#B42318] ring-1 ring-[#E9B5B0]"
+                      : "bg-[#E6F1E9] text-[#165A38] ring-1 ring-[#B4D1BD]"
                     : danger
-                      ? "text-red-300/90"
-                      : "text-[#a9c3e8]"
+                      ? "text-[#B42318]"
+                      : "text-[#566458]"
                 }`}
               >
-                <Icon className="h-5 w-5" aria-hidden="true" />
-                <span className="truncate">{shortLabel}</span>
+                <Icon className="h-4.5 w-4.5" aria-hidden="true" />
+                <span className="max-w-full truncate">{shortLabel}</span>
                 {id === "asha" && queueCount > 0 && (
-                  <span className="absolute right-1.5 top-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-400 px-1 text-[9px] font-black text-slate-950">
+                  <span className="absolute right-1 top-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#B45309] px-1 text-[9px] font-black text-white">
                     {queueCount}
                   </span>
                 )}

@@ -44,23 +44,25 @@ export function FirstAidTab({ lang, sarvamLive, onToast }: FirstAidTabProps) {
   }
 
   return (
-    <section className="vh-card p-4 sm:p-5">
+    <section className="vh-card p-5 sm:p-6">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="m-0 flex items-center gap-2 text-xl font-black">
-          <Bandage className="h-5 w-5 text-sky-400" aria-hidden="true" />
+        <h2 className="m-0 flex items-center gap-2 text-xl font-black tracking-[-0.02em] text-[#1A261E]">
+          <Bandage className="h-5 w-5 text-[#1D4E5F]" aria-hidden="true" />
           {t.title}
         </h2>
         <button
           type="button"
           onClick={handleListen}
           disabled={speaking}
-          className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-[#12365e] px-3.5 py-2 text-xs font-extrabold text-[#dbeafe] transition hover:bg-[#1a497d] disabled:opacity-60"
+          className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-[#B2CDD6] bg-[#E6F0F3] px-3.5 py-1.5 text-xs font-extrabold text-[#1D4E5F] transition hover:bg-[#D5E6EC] disabled:opacity-60"
         >
           <Volume2 className="h-4 w-4" aria-hidden="true" />
-          {speaking ? t.speaking : `${t.listen} (${LANGUAGE_CONFIG[lang].nativeLabel})`}
+          {speaking
+            ? t.speaking
+            : `${t.listen} (${LANGUAGE_CONFIG[lang].nativeLabel})`}
         </button>
       </div>
-      <p className="mb-4 text-sm text-[#a9c3e8]">{t.subtitle}</p>
+      <p className="mb-4 text-sm text-[#566458]">{t.subtitle}</p>
 
       <div className="grid gap-3 sm:grid-cols-2">
         {items.map((item, idx) => {
@@ -68,20 +70,24 @@ export function FirstAidTab({ lang, sarvamLive, onToast }: FirstAidTabProps) {
           return (
             <article
               key={item.title}
-              className={`rounded-2xl border p-4 ${
+              className={`vh-enter-snap vh-stagger-${Math.min(4, idx + 1)} rounded-2xl border p-4 ${
                 isUrgent
-                  ? "border-red-500/60 bg-red-950/35 sm:col-span-2"
-                  : "border-[#1e3a5f] bg-[#0a1d33]"
+                  ? "border-[#E9B5B0] bg-[#FDECEC] sm:col-span-2"
+                  : "border-[#DDD5C4] bg-[#FBF9F4]"
               }`}
             >
               <h3
                 className={`m-0 text-base font-black ${
-                  isUrgent ? "text-red-300" : "text-sky-300"
+                  isUrgent ? "text-[#B42318]" : "text-[#1D4E5F]"
                 }`}
               >
                 {item.title}
               </h3>
-              <p className="mb-0 mt-1.5 text-sm leading-relaxed text-[#dbeafe]">
+              <p
+                className={`mb-0 mt-1.5 text-sm leading-relaxed ${
+                  isUrgent ? "text-[#7A1810]" : "text-[#2B3A2F]"
+                }`}
+              >
                 {item.text}
               </p>
             </article>

@@ -517,21 +517,21 @@ export function VoiceAgentPanel({
   const currentIdx = flowIds.indexOf(step);
 
   return (
-    <div className="rounded-2xl border border-violet-400/30 bg-[linear-gradient(150deg,rgba(46,16,101,0.45),rgba(7,24,44,0.92))] p-4">
+    <div className="rounded-2xl border border-[#DDD5C4] bg-[#FBF9F4] p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h3 className="m-0 flex items-center gap-2 text-base font-black text-white">
+          <h3 className="m-0 flex items-center gap-2 text-base font-black text-[#1A261E]">
             <PhoneIncoming
-              className="h-4 w-4 text-violet-300"
+              className="h-4 w-4 text-[#165A38]"
               aria-hidden="true"
             />
             {p.title}
           </h3>
-          <p className="mb-0 mt-1 text-xs font-extrabold tracking-wide text-emerald-300">
+          <p className="mb-0 mt-1 text-xs font-extrabold tracking-wide text-[#165A38]">
             {p.tagline}
           </p>
         </div>
-        <span className="rounded-full border border-amber-400/70 bg-amber-950/85 px-3 py-1 text-[10px] font-black tracking-wider text-amber-200">
+        <span className="rounded-full border border-[#E0B973] bg-[#FCF0DA] px-3 py-1 text-[10px] font-black tracking-wider text-[#8A4F07]">
           {p.demoBadge}
         </span>
       </div>
@@ -545,17 +545,17 @@ export function VoiceAgentPanel({
               <span
                 className={`rounded-xl border px-2.5 py-1 text-[11px] font-extrabold transition ${
                   isActive
-                    ? "border-emerald-400 bg-emerald-600/30 text-emerald-100"
+                    ? "border-[#165A38] bg-[#165A38] text-white"
                     : isDone
-                      ? "border-emerald-500/40 bg-emerald-950/40 text-emerald-300"
-                      : "border-white/10 bg-white/5 text-[#a9c3e8]"
+                      ? "border-[#B4D1BD] bg-[#E6F1E9] text-[#145032]"
+                      : "border-[#DDD5C4] bg-white text-[#566458]"
                 }`}
               >
                 {idx + 1}. {p.steps[idx]}
               </span>
               {idx < flowIds.length - 1 && (
                 <ArrowRight
-                  className="h-3 w-3 shrink-0 text-violet-300/60"
+                  className="h-3 w-3 shrink-0 text-[#9EA89F]"
                   aria-hidden="true"
                 />
               )}
@@ -565,46 +565,44 @@ export function VoiceAgentPanel({
       </div>
 
       {step === "start" && (
-        <div className="vh-enter-snap mt-3 rounded-2xl border border-white/10 bg-black/25 p-5 text-center">
-          <p className="m-0 text-xs leading-relaxed text-[#dbeafe]">
+        <div className="vh-enter-snap mt-3 rounded-2xl border border-[#DDD5C4] bg-white p-5 text-center">
+          <p className="m-0 text-xs leading-relaxed text-[#566458]">
             {p.introText}
           </p>
           <button
             type="button"
             onClick={handleGiveMissedCall}
-            className="mx-auto mt-4 flex min-h-16 w-full max-w-md items-center justify-center gap-3 rounded-2xl bg-violet-600 px-6 py-4 text-lg font-black text-white shadow-[0_14px_34px_rgba(124,58,237,0.45)] transition hover:bg-violet-500 active:scale-[0.98]"
+            className="mx-auto mt-4 flex min-h-16 w-full max-w-md items-center justify-center gap-3 rounded-2xl bg-[#165A38] px-6 py-4 text-lg font-black text-[#F7F3EA] shadow-[0_12px_26px_rgba(22,90,56,0.25)] transition hover:bg-[#124A2E] active:scale-[0.98]"
           >
             <PhoneMissed className="h-6 w-6" aria-hidden="true" />
             {p.giveMissedCall}
           </button>
-          <p className="mb-0 mt-2.5 text-[11px] font-semibold text-amber-200/90">
+          <p className="mb-0 mt-2.5 text-[11px] font-semibold text-[#8A4F07]">
             {p.noNumberNote}
           </p>
         </div>
       )}
 
       {step === "ringing" && (
-        <div className="vh-enter-snap mt-3 rounded-2xl border-2 border-emerald-400/60 bg-emerald-950/45 p-5 text-center">
-          <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/50 bg-amber-950/70 px-2.5 py-0.5 text-[10px] font-black text-amber-200">
+        <div className="vh-enter-snap mt-3 rounded-2xl border-2 border-[#165A38] bg-[#E6F1E9] p-5 text-center">
+          <span className="inline-flex items-center gap-1 rounded-full border border-[#E0B973] bg-[#FCF0DA] px-2.5 py-0.5 text-[10px] font-black text-[#8A4F07]">
             {p.missedBadge}
           </span>
-          <div className="mx-auto mt-3 flex h-16 w-16 items-center justify-center rounded-full bg-emerald-500/20 ring-4 ring-emerald-400/30">
+          <div className="mx-auto mt-3 flex h-16 w-16 items-center justify-center rounded-full bg-[#165A38]/15 ring-4 ring-[#165A38]/20">
             <PhoneCall
-              className="h-8 w-8 animate-bounce text-emerald-300"
+              className="h-8 w-8 animate-bounce text-[#165A38]"
               aria-hidden="true"
             />
           </div>
-          <div className="mt-3 text-lg font-black text-white">
+          <div className="mt-3 text-lg font-black text-[#1A261E]">
             {p.ringingTitle}
           </div>
-          <p className="mb-0 mt-0.5 text-xs text-emerald-100/85">
-            {p.ringingSub}
-          </p>
+          <p className="mb-0 mt-0.5 text-xs text-[#2B3A2F]">{p.ringingSub}</p>
           <div className="mt-4 flex flex-wrap justify-center gap-2">
             <button
               type="button"
               onClick={handleAnswerCall}
-              className="inline-flex min-h-14 items-center gap-2 rounded-full bg-emerald-600 px-8 py-3 text-base font-black text-white shadow-[0_12px_28px_rgba(16,185,129,0.4)] transition hover:bg-emerald-500 active:scale-95"
+              className="inline-flex min-h-14 items-center gap-2 rounded-full bg-[#165A38] px-8 py-3 text-base font-black text-white shadow-md transition hover:bg-[#124A2E] active:scale-95"
             >
               <PhoneCall className="h-5 w-5" aria-hidden="true" />
               {p.answerCall}
@@ -612,7 +610,7 @@ export function VoiceAgentPanel({
             <button
               type="button"
               onClick={handleResetFlow}
-              className="inline-flex min-h-14 items-center rounded-full border border-white/15 bg-white/5 px-5 py-3 text-xs font-extrabold text-[#dbeafe] hover:bg-white/10"
+              className="inline-flex min-h-14 items-center rounded-full border border-[#D6CEBC] bg-white px-5 py-3 text-xs font-extrabold text-[#2B3A2F] hover:bg-[#F0EBE0]"
             >
               {p.cancel}
             </button>
@@ -621,12 +619,12 @@ export function VoiceAgentPanel({
       )}
 
       {step === "language" && (
-        <div className="vh-enter-snap mt-3 rounded-2xl border border-white/10 bg-[#050f1d] p-4">
+        <div className="vh-enter-snap mt-3 rounded-2xl border border-[#DDD5C4] bg-white p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="text-xs font-black uppercase tracking-wider text-violet-300">
+            <div className="text-xs font-black uppercase tracking-wider text-[#165A38]">
               {p.keypadTitle}
             </div>
-            <span className="rounded-full bg-emerald-600/25 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
+            <span className="rounded-full bg-[#E6F1E9] px-2 py-0.5 text-[10px] font-bold text-[#145032]">
               {p.liveBadge}
             </span>
           </div>
@@ -636,19 +634,21 @@ export function VoiceAgentPanel({
                 key={k.digit}
                 type="button"
                 onClick={() => handleKeypadSelect(k.lang)}
-                className="flex min-h-14 flex-col items-center justify-center rounded-2xl border border-white/15 bg-white/5 px-2 py-2 text-center transition hover:border-emerald-400 hover:bg-emerald-600/20 active:scale-95"
+                className="flex min-h-14 flex-col items-center justify-center rounded-2xl border border-[#DDD5C4] bg-[#FBF9F4] px-2 py-2 text-center transition hover:border-[#165A38] hover:bg-[#E6F1E9] active:scale-95"
               >
-                <span className="text-[10px] font-black text-emerald-300">
+                <span className="text-[10px] font-black text-[#165A38]">
                   {p.pressPrefix} {k.digit}
                 </span>
-                <span className="text-sm font-black text-white">{k.native}</span>
+                <span className="text-sm font-black text-[#1A261E]">
+                  {k.native}
+                </span>
               </button>
             ))}
           </div>
           <button
             type="button"
             onClick={() => handleKeypadSelect("auto")}
-            className="mt-2.5 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-violet-400/40 bg-violet-950/45 px-4 py-2 text-xs font-extrabold text-violet-100 transition hover:bg-violet-900/50 active:scale-[0.98]"
+            className="mt-2.5 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-[#B2CDD6] bg-[#E6F0F3] px-4 py-2 text-xs font-extrabold text-[#1D4E5F] transition hover:bg-[#D5E6EC] active:scale-[0.98]"
           >
             {p.autoDetect}
           </button>
@@ -656,11 +656,11 @@ export function VoiceAgentPanel({
       )}
 
       {step === "speak" && (
-        <div className="vh-enter-snap mt-3 space-y-3 rounded-2xl border border-white/10 bg-[#050f1d] p-4">
+        <div className="vh-enter-snap mt-3 space-y-3 rounded-2xl border border-[#DDD5C4] bg-white p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="text-xs font-black text-white">
+            <div className="text-xs font-black text-[#1A261E]">
               {p.languageLabel}:{" "}
-              <span className="text-emerald-300">
+              <span className="text-[#165A38]">
                 {selectedLang === "auto"
                   ? p.autoDetect
                   : LANGUAGE_CONFIG[selectedLang].nativeLabel}
@@ -669,7 +669,7 @@ export function VoiceAgentPanel({
             <button
               type="button"
               onClick={() => setStep("language")}
-              className="rounded-full bg-[#12365e] px-3 py-1 text-[10px] font-extrabold text-[#dbeafe] hover:bg-[#194678]"
+              className="rounded-full border border-[#D6CEBC] bg-[#FBF9F4] px-3 py-1 text-[10px] font-extrabold text-[#2B3A2F] hover:bg-[#EAF3EC]"
             >
               {p.changeKey}
             </button>
@@ -682,8 +682,8 @@ export function VoiceAgentPanel({
               onClick={() => void handleRecordCallVoice()}
               className={`inline-flex min-h-14 flex-1 items-center justify-center gap-2 rounded-2xl px-4 py-3 text-sm font-black text-white transition active:scale-[0.98] disabled:opacity-60 ${
                 isRecording
-                  ? "bg-red-600 hover:bg-red-500"
-                  : "bg-emerald-600 hover:bg-emerald-500"
+                  ? "bg-[#B42318] hover:bg-[#991B12]"
+                  : "bg-[#165A38] hover:bg-[#124A2E]"
               }`}
             >
               {busy ? (
@@ -700,7 +700,7 @@ export function VoiceAgentPanel({
               type="button"
               disabled={Boolean(busy) || isRecording}
               onClick={() => void handleSampleSpokenReport()}
-              className="inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl border border-violet-400/45 bg-violet-950/60 px-4 py-3 text-xs font-extrabold text-violet-100 transition hover:bg-violet-900/60 active:scale-[0.98] disabled:opacity-60"
+              className="inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl border border-[#B2CDD6] bg-[#E6F0F3] px-4 py-3 text-xs font-extrabold text-[#1D4E5F] transition hover:bg-[#D5E6EC] active:scale-[0.98] disabled:opacity-60"
             >
               {p.simulateDemo} (
               {LANGUAGE_CONFIG[selectedLang === "auto" ? activeLang : selectedLang].nativeLabel}
@@ -711,23 +711,23 @@ export function VoiceAgentPanel({
       )}
 
       {step === "queued" && savedReport && (
-        <div className="vh-enter-snap mt-3 rounded-2xl border border-emerald-400/45 bg-emerald-950/35 p-4">
+        <div className="vh-enter-snap mt-3 rounded-2xl border border-[#9CC5AA] bg-[#E6F1E9] p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-sm font-black text-emerald-200">
+            <div className="flex items-center gap-2 text-sm font-black text-[#145032]">
               <CheckCircle2
-                className="h-5 w-5 text-emerald-400"
+                className="h-5 w-5 text-[#165A38]"
                 aria-hidden="true"
               />
               {p.queuedTitle}
             </div>
             <span
-              className="rounded-full px-2.5 py-0.5 text-[11px] font-black text-slate-950"
+              className="rounded-full px-2.5 py-0.5 text-[11px] font-black text-[#1A261E]"
               style={{ backgroundColor: tierColor(savedReport.tier) }}
             >
               {t.tiers[savedReport.tier].label}
             </span>
           </div>
-          <p className="mb-0 mt-1.5 text-xs text-emerald-50">
+          <p className="mb-0 mt-1.5 text-xs text-[#2B3A2F]">
             <strong>{savedReport.village}</strong> ·{" "}
             {t.symptoms[savedReport.symptom] ?? savedReport.symptom} ·{" "}
             {savedReport.people} {t.report.peopleWord} · {savedReport.houses}{" "}
@@ -738,7 +738,7 @@ export function VoiceAgentPanel({
             <button
               type="button"
               onClick={onGoToQueue}
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-emerald-600 px-4 py-2 text-xs font-extrabold text-white transition hover:bg-emerald-500 active:scale-95"
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-[#165A38] px-4 py-2 text-xs font-extrabold text-white transition hover:bg-[#124A2E] active:scale-95"
             >
               <ClipboardCheck className="h-4 w-4" aria-hidden="true" />
               {p.openQueue}
@@ -747,7 +747,7 @@ export function VoiceAgentPanel({
               <button
                 type="button"
                 onClick={() => onUseCallReport(lastCallerText)}
-                className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-[#12365e] px-4 py-2 text-xs font-extrabold text-[#dbeafe] transition hover:bg-[#194678]"
+                className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[#D6CEBC] bg-white px-4 py-2 text-xs font-extrabold text-[#1A261E] transition hover:bg-[#F0EBE0]"
               >
                 {p.loadForm}
               </button>
@@ -755,7 +755,7 @@ export function VoiceAgentPanel({
             <button
               type="button"
               onClick={handleResetFlow}
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-4 py-2 text-xs font-extrabold text-white transition hover:bg-white/10"
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[#D6CEBC] bg-white px-4 py-2 text-xs font-extrabold text-[#2B3A2F] transition hover:bg-[#F0EBE0]"
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
               {p.newDemoCall}
@@ -765,9 +765,9 @@ export function VoiceAgentPanel({
       )}
 
       {transcript.length > 0 && (
-        <div className="mt-3 space-y-2 rounded-2xl border border-white/10 bg-[#050f1d] p-3">
+        <div className="mt-3 space-y-2 rounded-2xl border border-[#DDD5C4] bg-white p-3">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#a9c3e8]">
+            <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#566458]">
               {p.transcriptTitle} ({LANGUAGE_CONFIG[activeLang].nativeLabel})
             </span>
             {lastAgentReply && (
@@ -776,7 +776,7 @@ export function VoiceAgentPanel({
                 onClick={() =>
                   void speakInLanguage(lastAgentReply.text, lastAgentReply.lang)
                 }
-                className="inline-flex min-h-7 items-center gap-1 rounded-full bg-[#12365e] px-2.5 py-1 text-[10px] font-bold text-[#dbeafe] hover:bg-[#194678]"
+                className="inline-flex min-h-7 items-center gap-1 rounded-full border border-[#B4D1BD] bg-[#E6F1E9] px-2.5 py-1 text-[10px] font-bold text-[#145032] hover:bg-[#D5E9DB]"
               >
                 <Volume2 className="h-3 w-3" aria-hidden="true" />
                 {p.listen}
@@ -788,11 +788,11 @@ export function VoiceAgentPanel({
               key={i}
               className={`rounded-xl px-3 py-2 text-xs leading-relaxed ${
                 turn.role === "agent"
-                  ? "border border-violet-500/30 bg-violet-950/40 text-violet-100"
-                  : "border border-emerald-500/30 bg-emerald-950/35 text-emerald-100"
+                  ? "border border-[#B2CDD6] bg-[#E6F0F3] text-[#1A261E]"
+                  : "border border-[#B4D1BD] bg-[#E6F1E9] text-[#1A261E]"
               }`}
             >
-              <span className="mr-1.5 text-[10px] font-black uppercase tracking-wider opacity-80">
+              <span className="mr-1.5 text-[10px] font-black uppercase tracking-wider text-[#165A38]">
                 {turn.role === "agent"
                   ? "Village Health"
                   : LANGUAGE_CONFIG[turn.lang].nativeLabel}
@@ -804,9 +804,9 @@ export function VoiceAgentPanel({
         </div>
       )}
 
-      <div className="mt-3 flex items-start gap-2 rounded-xl border border-white/10 bg-black/20 p-2.5 text-[11px] leading-relaxed text-[#a9c3e8]">
+      <div className="mt-3 flex items-start gap-2 rounded-xl border border-[#E5DEC9] bg-[#F0EBE0]/70 p-2.5 text-[11px] leading-relaxed text-[#566458]">
         <ShieldAlert
-          className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-300"
+          className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#B45309]"
           aria-hidden="true"
         />
         <span>{p.demoNotice}</span>

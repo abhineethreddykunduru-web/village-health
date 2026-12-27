@@ -1,13 +1,25 @@
 @import "tailwindcss";
 
 :root {
-  color-scheme: dark;
-  --bg-canvas: #07111f;
-  --bg-card-top: #0d2138;
-  --bg-card-bottom: #0a1829;
-  --border-subtle: #1e3a5f;
-  --text-primary: #eef6ff;
-  --text-muted: #a9c3e8;
+  color-scheme: light;
+  --bg-canvas: #f7f3ea;
+  --bg-surface: #fffdfa;
+  --bg-inset: #f0ebe0;
+  --bg-inset-strong: #e7e0d0;
+  --border-hairline: #ddd5c4;
+  --border-strong: #c8bea7;
+  --text-primary: #1a261e;
+  --text-muted: #566458;
+  --accent-green: #165a38;
+  --accent-green-hover: #124a2e;
+  --accent-green-soft: #e6f1e9;
+  --accent-green-border: #b4d1bd;
+  --accent-teal: #1d4e5f;
+  --accent-teal-soft: #e6f0f3;
+  --accent-amber: #9a5b08;
+  --accent-amber-soft: #fcf0da;
+  --accent-red: #b42318;
+  --accent-red-soft: #fdecec;
 
   /* Measured motion curves from ui-animation skill (references/02-motion.md) */
   --ease-move: cubic-bezier(0.85, 0, 0.15, 1);
@@ -27,55 +39,57 @@ body {
   padding: 0;
   background-color: var(--bg-canvas);
   background-image:
-    radial-gradient(ellipse 80% 45% at 18% 0%, rgba(16, 185, 129, 0.14), transparent 60%),
-    radial-gradient(ellipse 70% 40% at 88% 4%, rgba(56, 189, 248, 0.12), transparent 60%);
+    radial-gradient(ellipse 75% 40% at 14% 0%, rgba(22, 90, 56, 0.06), transparent 60%),
+    radial-gradient(ellipse 65% 38% at 90% 2%, rgba(180, 145, 78, 0.06), transparent 58%);
   background-attachment: fixed;
   color: var(--text-primary);
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans",
-    "Noto Sans Telugu", "Noto Sans Devanagari", sans-serif;
+    "Noto Sans Telugu", "Noto Sans Devanagari", "Noto Sans Tamil",
+    "Noto Sans Kannada", "Noto Sans Malayalam", sans-serif;
+  -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Subtle ambient breathing glow (composited transform/opacity only, zero layout shift) */
+/* Soft sunlit ambient drift (composited transform/opacity only, zero layout shift) */
 body::before {
   content: "";
   position: fixed;
-  inset: -15%;
+  inset: -14%;
   z-index: -1;
   pointer-events: none;
   background:
-    radial-gradient(circle at 22% 14%, rgba(16, 185, 129, 0.08), transparent 42%),
-    radial-gradient(circle at 80% 18%, rgba(56, 189, 248, 0.07), transparent 40%);
-  animation: vh-ambient-drift 16s var(--ease-drift) infinite alternate;
+    radial-gradient(circle at 20% 12%, rgba(22, 90, 56, 0.045), transparent 44%),
+    radial-gradient(circle at 82% 16%, rgba(196, 158, 86, 0.045), transparent 42%);
+  animation: vh-ambient-drift 18s var(--ease-drift) infinite alternate;
   will-change: transform, opacity;
 }
 
 @keyframes vh-ambient-drift {
   0% {
     transform: translate3d(0, 0, 0) scale(1);
-    opacity: 0.72;
+    opacity: 0.78;
   }
   100% {
-    transform: translate3d(2.5%, 1.5%, 0) scale(1.05);
+    transform: translate3d(2%, 1.2%, 0) scale(1.04);
     opacity: 1;
   }
 }
 
 .vh-card {
-  background: linear-gradient(160deg, rgba(13, 33, 56, 0.94), rgba(8, 22, 39, 0.96));
-  border: 1px solid rgba(148, 197, 255, 0.14);
-  border-radius: 24px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: 18px;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.05),
-    0 20px 44px rgba(0, 0, 0, 0.3);
-  animation: vh-card-enter 0.42s var(--ease-enter) both;
+    0 1px 2px rgba(26, 38, 30, 0.04),
+    0 10px 26px rgba(26, 38, 30, 0.055);
+  animation: vh-card-enter 0.4s var(--ease-enter) both;
 }
 
-/* Offset entrance: opacity settles early (~35%), position/scale glide softly to rest */
+/* Offset entrance: opacity settles early (~35%), position/scale glide smoothly to rest */
 @keyframes vh-card-enter {
   0% {
     opacity: 0;
-    transform: translate3d(0, 12px, 0) scale(0.988);
+    transform: translate3d(0, 10px, 0) scale(0.99);
   }
   35% {
     opacity: 1;
@@ -87,17 +101,17 @@ body::before {
 }
 
 .vh-enter-snap {
-  animation: vh-snap-in 0.32s var(--ease-enter-snap) both;
+  animation: vh-snap-in 0.3s var(--ease-enter-snap) both;
 }
 
 .vh-lang-swap {
-  animation: vh-lang-fade 0.28s var(--ease-enter-snap) both;
+  animation: vh-lang-fade 0.26s var(--ease-enter-snap) both;
 }
 
 @keyframes vh-lang-fade {
   0% {
-    opacity: 0.72;
-    transform: translate3d(0, 4px, 0);
+    opacity: 0.75;
+    transform: translate3d(0, 3px, 0);
   }
   100% {
     opacity: 1;
@@ -108,9 +122,9 @@ body::before {
 @keyframes vh-snap-in {
   0% {
     opacity: 0;
-    transform: translate3d(0, 8px, 0) scale(0.97);
+    transform: translate3d(0, 7px, 0) scale(0.978);
   }
-  40% {
+  38% {
     opacity: 1;
   }
   100% {
@@ -123,65 +137,72 @@ body::before {
   animation-delay: 0ms;
 }
 .vh-stagger-2 {
-  animation-delay: 55ms;
+  animation-delay: 50ms;
 }
 .vh-stagger-3 {
-  animation-delay: 110ms;
+  animation-delay: 100ms;
 }
 .vh-stagger-4 {
-  animation-delay: 165ms;
+  animation-delay: 150ms;
 }
 
-/* Snappy tactile button/CTA feedback using measured ENTER_SNAP easing */
+/* Crisp tactile button/CTA feedback using measured ENTER_SNAP easing */
 button,
-a[href^="tel:"] {
+a[href^="tel:"],
+a[download] {
   transition-property: transform, background-color, border-color, box-shadow, opacity, color;
-  transition-duration: 220ms;
+  transition-duration: 210ms;
   transition-timing-function: var(--ease-enter-snap);
 }
 
 button:active:not(:disabled),
-a[href^="tel:"]:active {
-  transition-duration: 90ms;
+a[href^="tel:"]:active,
+a[download]:active {
+  transition-duration: 85ms;
 }
 
 .vh-mic-btn {
-  background: radial-gradient(circle at 35% 30%, #6ee7b7, #059669 60%, #065f46);
-  box-shadow: 0 0 0 12px rgba(52, 211, 153, 0.14),
-    0 18px 40px rgba(5, 150, 105, 0.35);
-  animation: vh-mic-breathe 3.6s var(--ease-drift) infinite;
+  background: radial-gradient(circle at 32% 28%, #2e8458, #165a38 62%, #0f4027);
+  box-shadow:
+    0 0 0 11px rgba(22, 90, 56, 0.1),
+    0 14px 30px rgba(22, 90, 56, 0.24);
+  animation: vh-mic-breathe 3.8s var(--ease-drift) infinite;
 }
 
 .vh-mic-btn:hover:not(:disabled) {
-  transform: scale(1.04);
+  transform: scale(1.035);
 }
 
 @keyframes vh-mic-breathe {
   0%,
   100% {
-    box-shadow: 0 0 0 12px rgba(52, 211, 153, 0.14),
-      0 18px 40px rgba(5, 150, 105, 0.35);
+    box-shadow:
+      0 0 0 11px rgba(22, 90, 56, 0.1),
+      0 14px 30px rgba(22, 90, 56, 0.24);
   }
   50% {
-    box-shadow: 0 0 0 19px rgba(52, 211, 153, 0.09),
-      0 22px 48px rgba(5, 150, 105, 0.48);
+    box-shadow:
+      0 0 0 18px rgba(22, 90, 56, 0.065),
+      0 18px 36px rgba(22, 90, 56, 0.3);
   }
 }
 
 .vh-mic-btn-listening {
-  background: radial-gradient(circle at 35% 30%, #fca5a5, #dc2626 65%, #7f1d1d);
+  background: radial-gradient(circle at 32% 28%, #dc4a3e, #b42318 65%, #7f1d1d);
   animation: vh-pulse 1.15s var(--ease-move) infinite;
 }
 
 @keyframes vh-pulse {
   0%,
   100% {
-    box-shadow: 0 0 0 12px rgba(239, 68, 68, 0.28),
-      0 18px 40px rgba(220, 38, 38, 0.45);
+    box-shadow:
+      0 0 0 11px rgba(180, 35, 24, 0.22),
+      0 14px 30px rgba(180, 35, 24, 0.3);
   }
   50% {
-    box-shadow: 0 0 0 26px rgba(239, 68, 68, 0.08),
-      0 18px 40px rgba(220, 38, 38, 0.6);
+    box-shadow:
+      0 0 0 24px rgba(180, 35, 24, 0.07),
+      0 14px 30px rgba(180, 35, 24, 0.38);
   }
 }
 
@@ -208,37 +229,43 @@ a[href^="tel:"]:active {
   0%,
   100% {
     transform: scale(1);
-    opacity: 0.22;
+    opacity: 0.26;
   }
   50% {
-    transform: scale(1.22);
-    opacity: 0.09;
+    transform: scale(1.24);
+    opacity: 0.1;
   }
 }
 
 .vh-input {
   width: 100%;
-  background: #07182c;
-  color: #eef6ff;
-  border: 1px solid #2a4d77;
-  border-radius: 14px;
-  padding: 12px 13px;
+  background: #ffffff;
+  color: var(--text-primary);
+  border: 1px solid var(--border-strong);
+  border-radius: 11px;
+  padding: 11px 13px;
   font-size: 16px;
   outline: none;
   transition: border-color 180ms var(--ease-enter-snap),
     box-shadow 180ms var(--ease-enter-snap);
 }
 
+.vh-input::placeholder {
+  color: #7d897e;
+}
+
 .vh-input:focus {
-  border-color: #34d399;
-  box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.18);
+  border-color: var(--accent-green);
+  box-shadow: 0 0 0 3px rgba(22, 90, 56, 0.14);
 }
 
 .vh-emergency-card {
-  background: linear-gradient(160deg, #450a0a, #1f0707);
-  border: 1px solid #ef4444;
-  border-radius: 22px;
-  box-shadow: 0 18px 44px rgba(220, 38, 38, 0.22);
+  background: linear-gradient(170deg, #fff5f5, #fef0ee);
+  border: 1.5px solid #dc2626;
+  border-radius: 18px;
+  box-shadow:
+    0 1px 2px rgba(180, 35, 24, 0.06),
+    0 14px 32px rgba(180, 35, 24, 0.12);
   animation: vh-card-enter 0.36s var(--ease-enter) both;
 }
 
@@ -263,7 +290,8 @@ a[href^="tel:"]:active {
     animation: none !important;
   }
   button,
-  a[href^="tel:"] {
+  a[href^="tel:"],
+  a[download] {
     transition-duration: 0.01ms !important;
   }
 }

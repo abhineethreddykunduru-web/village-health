@@ -181,48 +181,48 @@ export function VillageHealthApp({
           onSelectTab={selectTab}
         />
 
-        {/* Executive v2 KPI strip */}
+        {/* Crisp executive KPI strip */}
         <section
           aria-label="Village signal summary"
           className="mb-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4"
         >
-          <div className="vh-enter-snap vh-stagger-1 rounded-2xl border border-white/10 bg-[#0a1d33]/85 px-3.5 py-2.5">
-            <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#a9c3e8]">
-              <MapPin className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
+          <div className="vh-enter-snap vh-stagger-1 rounded-2xl border border-[#DDD5C4] bg-white px-4 py-3 shadow-[0_1px_2px_rgba(26,38,30,0.03)]">
+            <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#566458]">
+              <MapPin className="h-3.5 w-3.5 text-[#165A38]" aria-hidden="true" />
               {t.kpi.villages}
             </div>
-            <div className="mt-0.5 text-2xl font-black text-white">
+            <div className="mt-0.5 text-2xl font-black tabular-nums tracking-tight text-[#1A261E]">
               {kpis.villages}
             </div>
           </div>
-          <div className="vh-enter-snap vh-stagger-2 rounded-2xl border border-white/10 bg-[#0a1d33]/85 px-3.5 py-2.5">
-            <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#a9c3e8]">
-              <Users className="h-3.5 w-3.5 text-sky-400" aria-hidden="true" />
+          <div className="vh-enter-snap vh-stagger-2 rounded-2xl border border-[#DDD5C4] bg-white px-4 py-3 shadow-[0_1px_2px_rgba(26,38,30,0.03)]">
+            <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#566458]">
+              <Users className="h-3.5 w-3.5 text-[#1D4E5F]" aria-hidden="true" />
               {t.kpi.people}
             </div>
-            <div className="mt-0.5 text-2xl font-black text-white">
+            <div className="mt-0.5 text-2xl font-black tabular-nums tracking-tight text-[#1A261E]">
               {kpis.people}
             </div>
           </div>
-          <div className="vh-enter-snap vh-stagger-3 rounded-2xl border border-white/10 bg-[#0a1d33]/85 px-3.5 py-2.5">
-            <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#a9c3e8]">
-              <Building2 className="h-3.5 w-3.5 text-violet-400" aria-hidden="true" />
+          <div className="vh-enter-snap vh-stagger-3 rounded-2xl border border-[#DDD5C4] bg-white px-4 py-3 shadow-[0_1px_2px_rgba(26,38,30,0.03)]">
+            <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#566458]">
+              <Building2 className="h-3.5 w-3.5 text-[#6D5A36]" aria-hidden="true" />
               {t.kpi.houses}
             </div>
-            <div className="mt-0.5 text-2xl font-black text-white">
+            <div className="mt-0.5 text-2xl font-black tabular-nums tracking-tight text-[#1A261E]">
               {kpis.houses}
             </div>
           </div>
-          <div className="vh-enter-snap vh-stagger-4 rounded-2xl border border-white/10 bg-[#0a1d33]/85 px-3.5 py-2.5">
-            <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#a9c3e8]">
+          <div className="vh-enter-snap vh-stagger-4 rounded-2xl border border-[#DDD5C4] bg-white px-4 py-3 shadow-[0_1px_2px_rgba(26,38,30,0.03)]">
+            <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#566458]">
               {kpis.queue > 0 ? (
-                <Activity className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" />
+                <Activity className="h-3.5 w-3.5 text-[#B45309]" aria-hidden="true" />
               ) : (
-                <ClipboardCheck className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
+                <ClipboardCheck className="h-3.5 w-3.5 text-[#165A38]" aria-hidden="true" />
               )}
               {t.kpi.queue}
             </div>
-            <div className="mt-0.5 text-2xl font-black text-white">
+            <div className="mt-0.5 text-2xl font-black tabular-nums tracking-tight text-[#1A261E]">
               {kpis.queue}
             </div>
           </div>
@@ -232,7 +232,7 @@ export function VillageHealthApp({
           <div
             role="status"
             aria-live="polite"
-            className="vh-enter-snap mb-4 rounded-2xl border border-emerald-400 bg-[#052e22] px-4 py-3 text-sm font-bold text-emerald-100 shadow-lg"
+            className="vh-enter-snap mb-4 rounded-xl border border-[#9CC5AA] bg-[#E6F1E9] px-4 py-3 text-sm font-bold text-[#145032] shadow-sm"
           >
             {toast}
           </div>
@@ -309,7 +309,7 @@ export function VillageHealthApp({
         )}
       </main>
 
-      <footer className="mx-auto max-w-6xl px-4 py-6 text-center text-xs leading-relaxed text-[#8fb0d8]">
+      <footer className="mx-auto max-w-6xl border-t border-[#DDD5C4]/80 px-4 py-6 text-center text-xs leading-relaxed text-[#5E6C60]">
         {t.footer.line1}
         <br />
         {t.footer.line2}

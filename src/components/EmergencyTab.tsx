@@ -72,42 +72,42 @@ export function EmergencyTab({
 
   return (
     <section className="vh-emergency-card p-5 text-center sm:p-8">
-      <div className="mx-auto mb-3 inline-flex h-16 w-16 items-center justify-center rounded-full bg-red-600/25 text-red-300 ring-2 ring-red-500/60">
+      <div className="mx-auto mb-3 inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-[#FDECEC] text-[#B42318] ring-2 ring-[#E9B5B0]">
         <AlertOctagon className="h-9 w-9" aria-hidden="true" />
       </div>
-      <h2 className="m-0 text-2xl font-black text-white sm:text-3xl">
+      <h2 className="m-0 text-2xl font-black tracking-[-0.02em] text-[#7A1810] sm:text-3xl">
         {t.title}
       </h2>
-      <p className="mx-auto mt-2 max-w-md text-sm text-red-100 sm:text-base">
+      <p className="mx-auto mt-2 max-w-md text-sm font-medium text-[#7F2922] sm:text-base">
         {t.subtitle}
       </p>
-      <p className="mt-2 text-lg font-black text-red-200">
+      <p className="mt-2 text-lg font-black text-[#9A1D14]">
         {EMERGENCY_REPLIES[activeLang]}
       </p>
 
       <a
         href="tel:108"
-        className="mx-auto my-5 flex max-w-md items-center justify-center gap-3 rounded-2xl bg-red-600 px-6 py-5 text-3xl font-black text-white shadow-[0_16px_40px_rgba(220,38,38,0.45)] transition hover:bg-red-500 active:scale-[0.98]"
+        className="mx-auto my-5 flex max-w-md items-center justify-center gap-3 rounded-2xl bg-[#B42318] px-6 py-5 text-3xl font-black text-white shadow-[0_14px_30px_rgba(180,35,24,0.28)] transition hover:bg-[#991B12] active:scale-[0.98]"
       >
         <PhoneCall className="h-8 w-8" aria-hidden="true" />
         {t.call108}
       </a>
 
-      <div className="mx-auto max-w-md rounded-2xl border border-red-500/30 bg-black/25 p-4 text-left text-sm leading-relaxed text-red-100">
-        <p className="m-0 font-extrabold text-red-200">{t.tellAmbulance}</p>
+      <div className="mx-auto max-w-md rounded-2xl border border-[#ECC2BE] bg-white p-4 text-left text-sm leading-relaxed text-[#3F2A28]">
+        <p className="m-0 font-extrabold text-[#9A1D14]">{t.tellAmbulance}</p>
         <ul className="mb-0 mt-1.5 list-disc space-y-1 pl-5">
           {t.tellItems.map((item) => (
             <li key={item}>{item}</li>
           ))}
         </ul>
-        <p className="mb-0 mt-3 text-xs text-red-200/80">{t.safeDesignNote}</p>
+        <p className="mb-0 mt-3 text-xs text-[#6E5250]">{t.safeDesignNote}</p>
       </div>
 
       <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
         <button
           type="button"
           onClick={() => onToast(t.alertFamilyDemo)}
-          className="inline-flex min-h-12 items-center gap-2 rounded-full bg-amber-600 px-5 py-3 text-sm font-extrabold text-white transition hover:bg-amber-500 active:scale-95"
+          className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[#D4973A] bg-[#B45309] px-5 py-2.5 text-sm font-extrabold text-white transition hover:bg-[#92400E] active:scale-95"
         >
           <BellRing className="h-4 w-4" aria-hidden="true" />
           {t.alertFamilyDemo}
@@ -117,9 +117,9 @@ export function EmergencyTab({
           type="button"
           onClick={handleSpeak}
           disabled={speaking}
-          className="inline-flex min-h-12 items-center gap-2 rounded-full bg-[#12365e] px-5 py-3 text-sm font-extrabold text-[#dbeafe] transition hover:bg-[#194678] disabled:opacity-60"
+          className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[#D6CEBC] bg-white px-5 py-2.5 text-sm font-extrabold text-[#1A261E] transition hover:bg-[#EAF3EC] disabled:opacity-60"
         >
-          <Volume2 className="h-4 w-4" aria-hidden="true" />
+          <Volume2 className="h-4 w-4 text-[#165A38]" aria-hidden="true" />
           {speaking
             ? t.speaking
             : `${t.listen} (${LANGUAGE_CONFIG[activeLang].nativeLabel})`}

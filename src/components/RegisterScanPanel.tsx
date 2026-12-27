@@ -119,18 +119,18 @@ export function RegisterScanPanel({
   }
 
   return (
-    <div className="rounded-2xl border border-white/10 bg-[#07182c]/80 p-4">
+    <div className="rounded-2xl border border-[#DDD5C4] bg-[#FBF9F4] p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h3 className="m-0 flex items-center gap-2 text-base font-black text-[#eef6ff]">
-            <FileText className="h-4 w-4 text-sky-300" aria-hidden="true" />
+          <h3 className="m-0 flex items-center gap-2 text-base font-black text-[#1A261E]">
+            <FileText className="h-4 w-4 text-[#165A38]" aria-hidden="true" />
             {t.title}
           </h3>
-          <p className="mb-0 mt-1 text-xs leading-relaxed text-[#a9c3e8]">
+          <p className="mb-0 mt-1 text-xs leading-relaxed text-[#566458]">
             {t.subtitle}
           </p>
         </div>
-        <span className="rounded-full border border-sky-400/35 bg-sky-950/60 px-2.5 py-0.5 text-[10px] font-extrabold text-sky-200">
+        <span className="rounded-full border border-[#B2CDD6] bg-[#E6F0F3] px-2.5 py-0.5 text-[10px] font-extrabold text-[#1D4E5F]">
           {sarvamLive ? t.liveOcr : t.demoOcr}
         </span>
       </div>
@@ -149,7 +149,7 @@ export function RegisterScanPanel({
           type="button"
           disabled={busy}
           onClick={() => fileInputRef.current?.click()}
-          className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-sky-600 px-4 py-3 text-sm font-extrabold text-white transition hover:bg-sky-500 active:scale-[0.98] disabled:opacity-60"
+          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#165A38] px-4 py-2.5 text-sm font-extrabold text-[#F7F3EA] transition hover:bg-[#124A2E] active:scale-[0.98] disabled:opacity-60"
         >
           {busy ? (
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -163,22 +163,22 @@ export function RegisterScanPanel({
           type="button"
           disabled={busy}
           onClick={() => void runDemoScan("Sample ready.")}
-          className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-white/15 bg-[#12365e] px-4 py-3 text-sm font-extrabold text-[#dbeafe] transition hover:bg-[#194678] active:scale-[0.98] disabled:opacity-60"
+          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#D6CEBC] bg-white px-4 py-2.5 text-sm font-extrabold text-[#1A261E] transition hover:bg-[#EAF3EC] active:scale-[0.98] disabled:opacity-60"
         >
-          <Sparkles className="h-4 w-4 text-amber-300" aria-hidden="true" />
+          <Sparkles className="h-4 w-4 text-[#B45309]" aria-hidden="true" />
           {t.sampleBtn}
         </button>
       </div>
 
       {statusLabel && (
-        <div className="mt-3 flex items-center gap-2 rounded-xl border border-sky-500/40 bg-sky-950/50 px-3 py-2 text-xs font-bold text-sky-100">
+        <div className="mt-3 flex items-center gap-2 rounded-xl border border-[#B2CDD6] bg-[#E6F0F3] px-3 py-2 text-xs font-bold text-[#1D4E5F]">
           <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
           {statusLabel}
         </div>
       )}
 
       {previewUrl && (
-        <div className="mt-3 overflow-hidden rounded-xl border border-white/10 bg-black/30">
+        <div className="mt-3 overflow-hidden rounded-xl border border-[#DDD5C4] bg-white">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={previewUrl}
@@ -186,7 +186,7 @@ export function RegisterScanPanel({
             className="max-h-48 w-full object-contain"
           />
           {fileName && (
-            <div className="flex items-center gap-1.5 border-t border-white/10 px-3 py-1.5 text-[11px] text-[#a9c3e8]">
+            <div className="flex items-center gap-1.5 border-t border-[#DDD5C4] px-3 py-1.5 text-[11px] text-[#566458]">
               <Upload className="h-3 w-3" aria-hidden="true" />
               {fileName}
             </div>
@@ -195,11 +195,11 @@ export function RegisterScanPanel({
       )}
 
       {ocrText && (
-        <div className="mt-3 rounded-xl border border-emerald-500/35 bg-emerald-950/35 p-3">
-          <div className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-300">
+        <div className="mt-3 rounded-xl border border-[#B4D1BD] bg-[#E6F1E9] p-3">
+          <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#165A38]">
             {t.extractedTitle}
           </div>
-          <pre className="mb-0 mt-1 whitespace-pre-wrap font-sans text-xs leading-relaxed text-emerald-50">
+          <pre className="mb-0 mt-1 whitespace-pre-wrap font-sans text-xs leading-relaxed text-[#1A261E]">
             {ocrText}
           </pre>
         </div>

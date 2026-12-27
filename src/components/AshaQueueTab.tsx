@@ -242,19 +242,21 @@ export function AshaQueueTab({
   }
 
   return (
-    <section className="vh-card p-4 sm:p-5">
+    <section className="vh-card p-5 sm:p-6">
       <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="m-0 text-xl font-black">{t.asha.title}</h2>
-        <span className="rounded-full border border-white/10 bg-[#12365e] px-3 py-1 text-xs font-extrabold text-[#dbeafe]">
+        <h2 className="m-0 text-xl font-black tracking-[-0.02em] text-[#1A261E]">
+          {t.asha.title}
+        </h2>
+        <span className="rounded-full border border-[#B4D1BD] bg-[#E6F1E9] px-3 py-1 text-xs font-extrabold text-[#145032]">
           {queue.length} {t.asha.active}
         </span>
       </div>
-      <p className="mb-4 text-sm leading-relaxed text-[#a9c3e8]">
+      <p className="mb-4 text-sm leading-relaxed text-[#566458]">
         {t.asha.description}
       </p>
 
       {queue.length === 0 ? (
-        <div className="rounded-2xl border border-white/10 bg-[#0a1d33] p-6 text-center text-sm text-[#a9c3e8]">
+        <div className="rounded-2xl border border-[#DDD5C4] bg-[#FBF9F4] p-6 text-center text-sm text-[#566458]">
           {t.asha.queueEmpty}
         </div>
       ) : (
@@ -267,29 +269,29 @@ export function AshaQueueTab({
             return (
               <article
                 key={report.id}
-                className={`vh-enter-snap vh-stagger-${Math.min(4, idx + 1)} rounded-2xl border border-white/10 bg-[#0a1d33]/90 p-4`}
+                className={`vh-enter-snap vh-stagger-${Math.min(4, idx + 1)} rounded-2xl border border-[#DDD5C4] bg-[#FBF9F4] p-4`}
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
-                    <h3 className="m-0 flex items-center gap-2 text-base font-black text-[#eef6ff]">
+                    <h3 className="m-0 flex items-center gap-2 text-base font-black text-[#1A261E]">
                       <span
                         className="inline-block h-3 w-3 shrink-0 rounded-full"
                         style={{ backgroundColor: tierColor(report.tier) }}
                       />
                       {report.village} · {t.symptoms[report.symptom] ?? report.symptom}
                     </h3>
-                    <p className="m-0 mt-1 text-xs text-[#a9c3e8]">
+                    <p className="m-0 mt-1 text-xs text-[#566458]">
                       {report.people} {t.report.peopleWord} · {report.houses}{" "}
                       {t.report.housesWord} ·{" "}
                       {t.reporters[report.reporter] ?? report.reporter} ·{" "}
                       {t.contexts[report.context] ?? report.context}
                     </p>
-                    <p className="m-0 mt-1 text-xs font-bold text-emerald-300">
+                    <p className="m-0 mt-1 text-xs font-bold text-[#165A38]">
                       {t.asha.statusPrefix}: {translateReportStatus(report.status, lang)}
                     </p>
                   </div>
                   <span
-                    className="shrink-0 rounded-full px-2.5 py-1 text-[11px] font-black text-slate-950"
+                    className="shrink-0 rounded-full px-2.5 py-1 text-[11px] font-black text-[#1A261E]"
                     style={{ backgroundColor: tierColor(report.tier) }}
                   >
                     {t.tiers[report.tier].label}
@@ -301,7 +303,7 @@ export function AshaQueueTab({
                     {report.whyFactors.map((factor) => (
                       <span
                         key={factor}
-                        className="rounded-full border border-amber-500/35 bg-amber-950/40 px-2.5 py-0.5 text-[11px] font-semibold text-amber-200"
+                        className="rounded-full border border-[#E0B973] bg-[#FCF0DA] px-2.5 py-0.5 text-[11px] font-semibold text-[#8A4F07]"
                       >
                         {translateWhyFactor(factor, lang)}
                       </span>
@@ -313,7 +315,7 @@ export function AshaQueueTab({
                   <button
                     type="button"
                     onClick={() => onAction(report.id, "verify")}
-                    className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-emerald-600 px-3.5 py-2 text-xs font-extrabold text-white transition hover:bg-emerald-500 active:scale-95"
+                    className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-[#165A38] px-3.5 py-2 text-xs font-extrabold text-white transition hover:bg-[#124A2E] active:scale-95"
                   >
                     <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
                     {t.asha.verify}
@@ -321,7 +323,7 @@ export function AshaQueueTab({
                   <button
                     type="button"
                     onClick={() => onAction(report.id, "false")}
-                    className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-[#12365e] px-3.5 py-2 text-xs font-extrabold text-[#dbeafe] transition hover:bg-[#1a497d] active:scale-95"
+                    className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[#D6CEBC] bg-white px-3.5 py-2 text-xs font-extrabold text-[#2B3A2F] transition hover:bg-[#F0EBE0] active:scale-95"
                   >
                     <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
                     {t.asha.closeFalse}
@@ -329,7 +331,7 @@ export function AshaQueueTab({
                   <button
                     type="button"
                     onClick={() => onAction(report.id, "escalate")}
-                    className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-amber-600 px-3.5 py-2 text-xs font-extrabold text-white transition hover:bg-amber-500 active:scale-95"
+                    className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-[#B45309] px-3.5 py-2 text-xs font-extrabold text-white transition hover:bg-[#92400E] active:scale-95"
                   >
                     <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
                     {t.asha.escalate}
@@ -340,8 +342,8 @@ export function AshaQueueTab({
                     onClick={() => void handleDictate(report)}
                     className={`inline-flex min-h-10 items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-extrabold text-white transition active:scale-95 disabled:opacity-60 ${
                       isDictating
-                        ? "bg-red-600 hover:bg-red-500"
-                        : "bg-sky-600 hover:bg-sky-500"
+                        ? "bg-[#B42318] hover:bg-[#991B12]"
+                        : "bg-[#1D4E5F] hover:bg-[#163D4B]"
                     }`}
                   >
                     {isBusy ? (
@@ -360,18 +362,18 @@ export function AshaQueueTab({
                 </div>
 
                 {notes.length > 0 && (
-                  <div className="mt-3 space-y-2 rounded-xl border border-sky-500/25 bg-[#07182c] p-3">
-                    <div className="text-[10px] font-extrabold uppercase tracking-wider text-sky-300">
+                  <div className="mt-3 space-y-2 rounded-xl border border-[#B2CDD6] bg-[#E6F0F3] p-3">
+                    <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#1D4E5F]">
                       {t.asha.dictatedNotes} ({notes.length})
                     </div>
                     {notes.map((note) => (
                       <div
                         key={note.id}
-                        className="flex items-start justify-between gap-2 border-t border-white/10 pt-2 first:border-t-0 first:pt-0"
+                        className="flex items-start justify-between gap-2 border-t border-[#C6DAE1] pt-2 first:border-t-0 first:pt-0"
                       >
-                        <div className="text-xs leading-relaxed text-[#eef6ff]">
+                        <div className="text-xs leading-relaxed text-[#1A261E]">
                           <p className="m-0">{note.text}</p>
-                          <p className="mb-0 mt-0.5 text-[10px] text-[#a9c3e8]">
+                          <p className="mb-0 mt-0.5 text-[10px] text-[#566458]">
                             {note.createdAt} · {note.language}
                             {note.originalText ? " · Cleaned with Sarvam 105B" : ""}
                           </p>
@@ -381,7 +383,7 @@ export function AshaQueueTab({
                           onClick={() => void handleSpeakNote(note)}
                           disabled={speakingNoteId === note.id}
                           aria-label="Listen to ASHA note"
-                          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#12365e] text-sky-200 hover:bg-[#1a497d] disabled:opacity-50"
+                          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#B2CDD6] bg-white text-[#1D4E5F] hover:bg-[#F7F3EA] disabled:opacity-50"
                         >
                           <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
                         </button>
@@ -390,8 +392,8 @@ export function AshaQueueTab({
                   </div>
                 )}
 
-                <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-white/10 pt-3">
-                  <span className="inline-flex items-center gap-1 text-[11px] font-extrabold uppercase tracking-wide text-[#a9c3e8]">
+                <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-[#E5DEC9] pt-3">
+                  <span className="inline-flex items-center gap-1 text-[11px] font-extrabold uppercase tracking-wide text-[#566458]">
                     <Clock className="h-3.5 w-3.5" aria-hidden="true" />
                     {t.asha.followUp48h}:
                   </span>
@@ -402,10 +404,10 @@ export function AshaQueueTab({
                         key={opt.value}
                         type="button"
                         onClick={() => onAction(report.id, "follow", opt.value)}
-                        className={`min-h-8 rounded-full px-3 py-1 text-[11px] font-bold transition active:scale-95 ${
+                        className={`min-h-8 rounded-full border px-3 py-1 text-[11px] font-bold transition active:scale-95 ${
                           chosen
-                            ? "bg-sky-500 text-slate-950"
-                            : "bg-[#12365e] text-[#dbeafe] hover:bg-[#1a497d]"
+                            ? "border-[#165A38] bg-[#165A38] text-white"
+                            : "border-[#D6CEBC] bg-white text-[#2B3A2F] hover:bg-[#EAF3EC]"
                         }`}
                       >
                         {t.asha.outcomes[opt.value]}
