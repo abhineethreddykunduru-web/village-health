@@ -37,7 +37,10 @@ import type {
   SarvamLangCode,
 } from "@/lib/types";
 import {
+  acquireMicStream,
   analyzeWithBrain,
+  createSilenceDetector,
+  muteMicStream,
   normalizeRecordingMime,
   pickAudioMimeType,
   playBase64Audio,
@@ -441,7 +444,7 @@ export function VoiceAgentPanel({
     }
 
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const stream = await acquireMicStream();
       const { mimeType, extension } = pickAudioMimeType();
       const recorder = mimeType
         ? new MediaRecorder(stream, { mimeType })
@@ -451,19 +454,22 @@ export function VoiceAgentPanel({
       recorderRef.current = recorder;
       chunksRef.current = [];
 
+      let stopSilence: (() => void) | null = null;
+
       recorder.ondataavailable = (ev) => {
         if (ev.data.size > 0) chunksRef.current.push(ev.data);
       };
 
       recorder.onstop = () => {
+        stopSilence?.();
+        stopSilence = null;
         const clean = normalizeRecordingMime(
           recorder.mimeType || mimeType || "audio/webm",
           extension
         );
         const blob = new Blob(chunksRef.current, { type: clean.mimeType });
         chunksRef.current = [];
-        streamRef.current?.getTracks().forEach((tr) => tr.stop());
-        streamRef.current = null;
+        muteMicStream(streamRef.current);
         setIsRecording(false);
 
         if (blob.size > 0) {
@@ -500,6 +506,11 @@ export function VoiceAgentPanel({
 
       recorder.start();
       setIsRecording(true);
+      stopSilence = createSilenceDetector(stream, () => {
+        if (recorder.state === "recording") {
+          recorder.stop();
+        }
+      });
     } catch {
       onToast(p.simulateDemo);
     }

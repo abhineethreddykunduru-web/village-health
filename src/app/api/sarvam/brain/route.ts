@@ -4,6 +4,7 @@ import {
   detectLanguageFromText,
   EMERGENCY_REPLIES,
   getPersonalCareReply,
+  hasEnglishWords,
   isEmergencyMessage,
   isPersonalCareMessage,
   OPTIONAL_FOLLOW_UPS,
@@ -120,9 +121,9 @@ export async function POST(req: Request) {
           '- "community_report": reporting multiple sick people or houses in a village (or a register/sub-centre entry).',
           "Return ONLY a valid JSON object with these keys:",
           '{"intent": "emergency" | "personal_question" | "community_report",',
-          `"careAnswer": string written STRICTLY in ${language} (native script of ${language}) or null. REQUIRED if intent is "personal_question" or "emergency".`,
+          `"careAnswer": string written STRICTLY in ${language} (100% pure native script of ${language}${language === "Telugu" ? " — ZERO English words, write ప్రాథమిక ఆరోగ్య కేంద్రం instead of PHC and ఓఆర్ఎస్ నీరు instead of ORS" : ""}) or null. REQUIRED if intent is "personal_question" or "emergency".`,
           '  - For "emergency": calm urgent steps (sit down, do not walk, call 108 now, tell ambulance age/problem/village/landmark/phone).',
-          '  - For "personal_question": give 2-3 short, practical basic-care sentences FIRST (for example knee/joint pain: rest, ice pack wrapped in cloth or warm compress, gentle movement when comfortable, avoid heavy strain, and see a doctor/PHC if severe swelling, cannot walk, numbness, or fever; for fever/diarrhoea: rest, clean water/ORS, light food, PHC if worsening).',
+          '  - For "personal_question": ALWAYS follow two steps clearly: (1) practical basic first-aid / home-care steps FIRST (rest, clean cool water, cloth-wrapped ice pack or warm compress, gentle movement, clean cloth pressure for cuts, cool running water for burns, ORS/boiled water for fever/diarrhoea), and (2) THEN advise visiting the nearest Primary Health Centre (PHC / ప్రాథమిక ఆరోగ్య కేంద్రం) if swelling, fever, severe pain, numbness, bleeding, or not improving.',
           `  - For "community_report": null.`,
           `"village": one of [${VILLAGES.map((v) => `"${v.name}"`).join(", ")}] or null,`,
           `"symptom": one of [${SYMPTOMS.map((s) => `"${s}"`).join(", ")}] or null,`,
@@ -221,7 +222,10 @@ export async function POST(req: Request) {
       const rawCare =
         typeof parsed.careAnswer === "string" ? parsed.careAnswer.trim() : "";
       const careMatchesLang =
-        language === "English" || detectLanguageFromText(rawCare) === language;
+        language === "English"
+          ? true
+          : detectLanguageFromText(rawCare) === language &&
+            (language !== "Telugu" || !hasEnglishWords(rawCare));
       let safeCareAnswer: string | null =
         rawCare && careMatchesLang && checkHealthTextSafety(rawCare).safe
           ? rawCare.slice(0, 500)
@@ -244,8 +248,10 @@ export async function POST(req: Request) {
           ? parsed.followUpQuestion.trim()
           : "";
       const questionMatchesLang =
-        language === "English" ||
-        detectLanguageFromText(rawQuestion) === language;
+        language === "English"
+          ? true
+          : detectLanguageFromText(rawQuestion) === language &&
+            (language !== "Telugu" || !hasEnglishWords(rawQuestion));
       let safeQuestion =
         rawQuestion &&
         questionMatchesLang &&

@@ -602,3 +602,135 @@ export async function pollRegisterJob(jobId: string): Promise<DocAiJobResult> {
     error: data.error,
   };
 }
+
+// --- Persistent mic stream reuse (prevents browser re-prompting permission every tap) ---
+let cachedMicStream: MediaStream | null = null;
+
+function isStreamLive(stream: MediaStream | null): stream is MediaStream {
+  if (!stream) return false;
+  const tracks = stream.getAudioTracks();
+  return tracks.length > 0 && tracks.some((t) => t.readyState === "live");
+}
+
+export async function acquireMicStream(): Promise<MediaStream> {
+  if (isStreamLive(cachedMicStream)) {
+    cachedMicStream.getAudioTracks().forEach((t) => {
+      t.enabled = true;
+    });
+    return cachedMicStream;
+  }
+
+  const stream = await navigator.mediaDevices.getUserMedia({
+    audio: {
+      echoCancellation: true,
+      noiseSuppression: true,
+      autoGainControl: true,
+    },
+  });
+  cachedMicStream = stream;
+  return stream;
+}
+
+/**
+ * Mutes the cached microphone track between recordings instead of calling track.stop(),
+ * so mobile/desktop browsers do NOT ask for microphone permission on every single tap.
+ */
+export function muteMicStream(stream: MediaStream | null): void {
+  const target = stream ?? cachedMicStream;
+  if (!target) return;
+  target.getAudioTracks().forEach((t) => {
+    t.enabled = false;
+  });
+}
+
+/**
+ * Releases the cached mic stream completely (call only on unexpected error / revocation).
+ */
+export function releaseMicStream(): void {
+  if (!cachedMicStream) return;
+  cachedMicStream.getTracks().forEach((t) => t.stop());
+  cachedMicStream = null;
+}
+
+/**
+ * Starts lightweight Web Audio RMS silence detection.
+ * Waits until speech is heard, then calls onSilence() after continuous silence.
+ */
+export function createSilenceDetector(
+  stream: MediaStream,
+  onSilence: () => void,
+  options?: {
+    silenceMs?: number;
+    noSpeechMs?: number;
+    speechThreshold?: number;
+    silenceThreshold?: number;
+  }
+): () => void {
+  if (typeof window === "undefined") return () => {};
+  const AudioCtx =
+    window.AudioContext ||
+    (window as unknown as { webkitAudioContext?: typeof AudioContext })
+      .webkitAudioContext;
+  if (!AudioCtx) return () => {};
+
+  const silenceMs = options?.silenceMs ?? 1700;
+  const noSpeechMs = options?.noSpeechMs ?? 7500;
+  const speechThreshold = options?.speechThreshold ?? 0.03;
+  const silenceThreshold = options?.silenceThreshold ?? 0.02;
+
+  let ctx: AudioContext | null = null;
+  let interval: ReturnType<typeof setInterval> | null = null;
+  let stopped = false;
+
+  try {
+    ctx = new AudioCtx();
+    const source = ctx.createMediaStreamSource(stream);
+    const analyser = ctx.createAnalyser();
+    analyser.fftSize = 512;
+    source.connect(analyser);
+    const buffer = new Uint8Array(analyser.fftSize);
+
+    let hasSpoken = false;
+    let silenceStart: number | null = null;
+    const startedAt = Date.now();
+
+    interval = setInterval(() => {
+      if (stopped) return;
+      analyser.getByteTimeDomainData(buffer);
+      let sumSquares = 0;
+      for (let i = 0; i < buffer.length; i++) {
+        const norm = (buffer[i] - 128) / 128;
+        sumSquares += norm * norm;
+      }
+      const rms = Math.sqrt(sumSquares / buffer.length);
+      const now = Date.now();
+
+      if (rms >= speechThreshold) {
+        hasSpoken = true;
+        silenceStart = null;
+      } else if (hasSpoken && rms < silenceThreshold) {
+        if (silenceStart === null) {
+          silenceStart = now;
+        } else if (now - silenceStart >= silenceMs) {
+          stopped = true;
+          onSilence();
+        }
+      } else if (!hasSpoken && now - startedAt >= noSpeechMs) {
+        stopped = true;
+        onSilence();
+      }
+    }, 120);
+  } catch {
+    // Graceful fallback if AudioContext cannot attach
+  }
+
+  return () => {
+    stopped = true;
+    if (interval) {
+      clearInterval(interval);
+      interval = null;
+    }
+    ctx?.close().catch(() => {});
+    ctx = null;
+  };
+}

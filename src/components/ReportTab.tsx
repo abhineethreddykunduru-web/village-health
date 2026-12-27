@@ -26,7 +26,9 @@ import {
 import {
   detectLanguageFromText,
   EMERGENCY_REPLIES,
+  formatTeluguReadback,
   getPersonalCareReply,
+  hasEnglishWords,
   isEmergencyMessage,
   isPersonalCareMessage,
   OPTIONAL_FOLLOW_UPS,
@@ -52,9 +54,12 @@ import type {
   Tier,
 } from "@/lib/types";
 import {
+  acquireMicStream,
   analyzeWithBrain,
   type BrainIntent,
+  createSilenceDetector,
   explainSignalWithBrain,
+  muteMicStream,
   normalizeRecordingMime,
   pickAudioMimeType,
   playBase64Audio,
@@ -173,19 +178,23 @@ export function ReportTab({
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const mediaStreamRef = useRef<MediaStream | null>(null);
+  const stopSilenceRef = useRef<(() => void) | null>(null);
   const chunksRef = useRef<Blob[]>([]);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
     return () => {
       if (timerRef.current) clearInterval(timerRef.current);
+      stopSilenceRef.current?.();
+      stopSilenceRef.current = null;
       if (
         mediaRecorderRef.current &&
         mediaRecorderRef.current.state !== "inactive"
       ) {
         mediaRecorderRef.current.stop();
       }
-      mediaStreamRef.current?.getTracks().forEach((t) => t.stop());
+      // Mute cached stream instead of stopping tracks so browser won't re-prompt permission
+      muteMicStream(mediaStreamRef.current);
     };
   }, []);
 
@@ -295,26 +304,39 @@ export function ReportTab({
         const finalIntent: BrainIntent = emergencyCheck
           ? "emergency"
           : res.intent;
+        const careLangOk =
+          Boolean(res.careAnswer) &&
+          (resolvedLang === "English"
+            ? true
+            : detectLanguageFromText(res.careAnswer!) === resolvedLang &&
+              (resolvedLang !== "Telugu" || !hasEnglishWords(res.careAnswer!)));
         const localizedCare =
           finalIntent === "emergency"
-            ? (res.careAnswer &&
-                (resolvedLang === "English" ||
-                  detectLanguageFromText(res.careAnswer) === resolvedLang)
-                ? res.careAnswer
-                : EMERGENCY_REPLIES[resolvedLang])
+            ? careLangOk
+              ? res.careAnswer!
+              : EMERGENCY_REPLIES[resolvedLang]
             : finalIntent === "personal_question"
-              ? (res.careAnswer &&
-                  (resolvedLang === "English" ||
-                    detectLanguageFromText(res.careAnswer) === resolvedLang)
-                  ? res.careAnswer
-                  : getPersonalCareReply(combined, resolvedLang))
+              ? careLangOk
+                ? res.careAnswer!
+                : getPersonalCareReply(combined, resolvedLang)
               : null;
+        const followLangOk =
+          Boolean(res.followUpQuestion) &&
+          (resolvedLang === "English"
+            ? true
+            : detectLanguageFromText(res.followUpQuestion!) === resolvedLang &&
+              (resolvedLang !== "Telugu" ||
+                !hasEnglishWords(res.followUpQuestion!)));
         const localizedFollow =
           finalIntent === "emergency"
             ? null
             : finalIntent === "personal_question"
-              ? (res.followUpQuestion ?? OPTIONAL_FOLLOW_UPS[resolvedLang])
-              : res.followUpQuestion;
+              ? followLangOk
+                ? res.followUpQuestion!
+                : OPTIONAL_FOLLOW_UPS[resolvedLang]
+              : followLangOk
+                ? res.followUpQuestion
+                : null;
         const displayNote = localizedCare ?? res.reasoning;
         const input = applyParsedFields(
           raw,
@@ -450,7 +472,14 @@ export function ReportTab({
     const isPersonal = intent === "personal_question" && Boolean(careAnswer);
     const readbackContent = isPersonal
       ? `${careAnswer}${followUp ? ` ${followUp}` : ""}`
-      : formatReadbackText(input);
+      : effectiveLang === "Telugu"
+        ? formatTeluguReadback(
+            input.village,
+            input.symptom,
+            input.people,
+            input.houses
+          )
+        : formatReadbackText(input);
 
     const nextKey = `${effectiveLang}:${readbackContent}`;
     setPending(input);
@@ -459,7 +488,8 @@ export function ReportTab({
 
     const targetCode = LANGUAGE_CONFIG[effectiveLang].code;
     let localized = readbackContent;
-    let alreadyLocalized = isPersonal || targetCode === "en-IN";
+    let alreadyLocalized =
+      isPersonal || effectiveLang === "Telugu" || targetCode === "en-IN";
 
     if (sarvamLive && !alreadyLocalized) {
       try {
@@ -470,8 +500,8 @@ export function ReportTab({
       } catch {
         // Keep English read-back visible if translation fails
       }
-    } else if (isPersonal && targetCode !== "en-IN") {
-      // Already generated in the exact spoken language
+    } else if ((isPersonal || effectiveLang === "Telugu") && targetCode !== "en-IN") {
+      // Already generated in pure native script
       setReadbackTranslation({ key: nextKey, text: readbackContent });
     }
 
@@ -512,8 +542,10 @@ export function ReportTab({
       clearInterval(timerRef.current);
       timerRef.current = null;
     }
-    mediaStreamRef.current?.getTracks().forEach((t) => t.stop());
-    mediaStreamRef.current = null;
+    stopSilenceRef.current?.();
+    stopSilenceRef.current = null;
+    // Mute instead of stopping track so browser keeps mic permission granted
+    muteMicStream(mediaStreamRef.current);
     setIsRecording(false);
     setRecordSeconds(0);
   }
@@ -635,7 +667,7 @@ export function ReportTab({
     }
 
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const stream = await acquireMicStream();
       const { mimeType, extension } = pickAudioMimeType();
       const recorder = mimeType
         ? new MediaRecorder(stream, { mimeType })
@@ -665,6 +697,14 @@ export function ReportTab({
       recorder.start();
       setIsRecording(true);
       setRecordSeconds(0);
+
+      // Auto-stop smoothly after ~1.7s of silence once speech is heard
+      stopSilenceRef.current?.();
+      stopSilenceRef.current = createSilenceDetector(stream, () => {
+        if (recorder.state === "recording") {
+          recorder.stop();
+        }
+      });
 
       let elapsed = 0;
       timerRef.current = setInterval(() => {
@@ -1191,14 +1231,16 @@ export function ReportTab({
                 {speakingId === "readback" ? t.report.speaking : t.report.listen}
               </button>
             </div>
-            <p className="mb-0 mt-2 text-sm leading-relaxed text-[#131F17]">
+            <p className="mb-0 mt-2 text-base font-semibold leading-relaxed text-[#131F17]">
               {readbackTranslated ?? readbackText}
             </p>
-            {readbackTranslated && readbackTranslated !== readbackText && (
-              <p className="mb-0 mt-1 text-xs text-[#2F3E32]">
-                {readbackText}
-              </p>
-            )}
+            {lang === "English" &&
+              readbackTranslated &&
+              readbackTranslated !== readbackText && (
+                <p className="mb-0 mt-1 text-xs text-[#2F3E32]">
+                  {readbackText}
+                </p>
+              )}
             <div className="mt-3 flex flex-wrap gap-2">
               <button
                 type="button"

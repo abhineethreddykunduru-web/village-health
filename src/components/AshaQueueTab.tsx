@@ -26,6 +26,9 @@ import type {
   LanguageName,
 } from "@/lib/types";
 import {
+  acquireMicStream,
+  createSilenceDetector,
+  muteMicStream,
   normalizeRecordingMime,
   pickAudioMimeType,
   playBase64Audio,
@@ -67,14 +70,17 @@ export function AshaQueueTab({
 
   const recorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const stopSilenceRef = useRef<(() => void) | null>(null);
   const chunksRef = useRef<Blob[]>([]);
 
   useEffect(() => {
     return () => {
+      stopSilenceRef.current?.();
+      stopSilenceRef.current = null;
       if (recorderRef.current && recorderRef.current.state !== "inactive") {
         recorderRef.current.stop();
       }
-      streamRef.current?.getTracks().forEach((t) => t.stop());
+      muteMicStream(streamRef.current);
     };
   }, []);
 
@@ -185,7 +191,7 @@ export function AshaQueueTab({
     }
 
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const stream = await acquireMicStream();
       const { mimeType, extension } = pickAudioMimeType();
       const recorder = mimeType
         ? new MediaRecorder(stream, { mimeType })
@@ -200,14 +206,15 @@ export function AshaQueueTab({
       };
 
       recorder.onstop = () => {
+        stopSilenceRef.current?.();
+        stopSilenceRef.current = null;
         const clean = normalizeRecordingMime(
           recorder.mimeType || mimeType || "audio/webm",
           extension
         );
         const blob = new Blob(chunksRef.current, { type: clean.mimeType });
         chunksRef.current = [];
-        streamRef.current?.getTracks().forEach((t) => t.stop());
-        streamRef.current = null;
+        muteMicStream(streamRef.current);
         setDictatingId(null);
         if (blob.size > 0) {
           void processNoteBlob(report.id, blob, clean.extension);
@@ -216,6 +223,13 @@ export function AshaQueueTab({
 
       recorder.start();
       setDictatingId(report.id);
+
+      stopSilenceRef.current?.();
+      stopSilenceRef.current = createSilenceDetector(stream, () => {
+        if (recorder.state === "recording") {
+          recorder.stop();
+        }
+      });
     } catch {
       onToast("Microphone permission denied.");
     }
