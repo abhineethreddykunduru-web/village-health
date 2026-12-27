@@ -3,10 +3,15 @@ import "server-only";
 export const SARVAM_BASE_URL = "https://api.sarvam.ai";
 export const SARVAM_STT_MODEL = "saaras:v4";
 export const SARVAM_TTS_MODEL = "bulbul:v3";
+export const SARVAM_TTS_V4_MODEL = "bulbul:v4-flash";
+export const SARVAM_TTS_V4_DEFAULT_SPEAKER = "shubh_enhi_ads";
 export const SARVAM_TTS_SPEAKER = "shubh";
 export const SARVAM_TRANSLATE_MODEL = "mayura:v1";
 export const SARVAM_BRAIN_MODEL = "sarvam-105b";
+export const SARVAM_PRISM_MODEL = "sarvam-prism";
 export const SARVAM_DOC_AI_BASE = `${SARVAM_BASE_URL}/doc-ai/v1`;
+export const SARVAM_DUBBING_BASE = `${SARVAM_BASE_URL}/dubbing`;
+export const SARVAM_COWORK_BASE = "https://chat.sarvamclaw.sarvam.ai";
 
 export const SARVAM_LANG_CODES = new Set([
   "en-IN",

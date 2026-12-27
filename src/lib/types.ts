@@ -42,7 +42,14 @@ export type Tier = "Log" | "Watch" | "Verify" | "Alert";
 
 export type FollowUpOutcome = "better" | "same" | "worse" | "hospital";
 
-export type TabId = "report" | "map" | "asha" | "emergency" | "wellness" | "firstaid";
+export type TabId =
+  | "report"
+  | "map"
+  | "asha"
+  | "emergency"
+  | "wellness"
+  | "firstaid"
+  | "sarvam";
 
 export interface Village {
   name: string;

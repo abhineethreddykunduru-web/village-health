@@ -39,6 +39,7 @@ import { EmergencyTab } from "./EmergencyTab";
 import { FirstAidTab } from "./FirstAidTab";
 import { Header } from "./Header";
 import { ReportTab } from "./ReportTab";
+import { SarvamSuiteTab } from "./SarvamSuiteTab";
 import { TabNav } from "./TabNav";
 import { VillageMapTab } from "./VillageMapTab";
 import { WellnessTab } from "./WellnessTab";
@@ -301,6 +302,10 @@ export function VillageHealthApp({
             sarvamLive={sarvamLive}
             onToast={showToast}
           />
+        )}
+
+        {activeTab === "sarvam" && (
+          <SarvamSuiteTab lang={lang} reports={reports} onToast={showToast} />
         )}
       </main>
 

@@ -7,7 +7,9 @@ import {
   Mic,
   PhoneCall,
   Salad,
+  Sparkles,
 } from "lucide-react";
+import { SARVAM_SUITE_TEXT } from "@/lib/sarvam-suite-i18n";
 import { UI_TEXT } from "@/lib/ui-i18n";
 import type { LanguageName, TabId } from "@/lib/types";
 
@@ -60,6 +62,12 @@ export function TabNav({
       shortLabel: t.firstaidShort,
       icon: Bandage,
     },
+    {
+      id: "sarvam",
+      label: SARVAM_SUITE_TEXT[lang].tabLabel,
+      shortLabel: SARVAM_SUITE_TEXT[lang].tabShort,
+      icon: Sparkles,
+    },
   ];
 
   return (
@@ -101,7 +109,7 @@ export function TabNav({
         className="fixed inset-x-0 bottom-0 z-30 border-t border-[#1e3a5f] bg-[#07111f]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
         aria-label="Mobile navigation"
       >
-        <div className="grid grid-cols-6 gap-0.5 px-1 py-1.5">
+        <div className="grid grid-cols-7 gap-0.5 px-1 py-1.5">
           {tabs.map(({ id, shortLabel, icon: Icon, danger }) => {
             const active = id === activeTab;
             return (
