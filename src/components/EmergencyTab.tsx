@@ -3,26 +3,25 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AlertOctagon, BellRing, PhoneCall, Volume2 } from "lucide-react";
 import { LANGUAGE_CONFIG } from "@/lib/data";
+import { EMERGENCY_REPLIES } from "@/lib/language-replies";
 import type { LanguageName } from "@/lib/types";
 import {
   playBase64Audio,
   synthesizeSpeech,
-  translateText,
 } from "@/lib/voice-client";
 
 interface EmergencyTabProps {
   lang: LanguageName;
+  replyLang?: LanguageName | null;
   sarvamLive: boolean | null;
   autoSpeakTrigger?: number;
   autoSpeakText?: string | null;
   onToast: (message: string) => void;
 }
 
-const EMERGENCY_SCRIPT =
-  "Emergency. Sit down. Do not walk. Call 108 now. Tell the ambulance your age, the problem, your village, a landmark, and your phone number. Alert family or the nearby ASHA worker.";
-
 export function EmergencyTab({
   lang,
+  replyLang = null,
   sarvamLive,
   autoSpeakTrigger = 0,
   autoSpeakText = null,
@@ -30,9 +29,14 @@ export function EmergencyTab({
 }: EmergencyTabProps) {
   const [speaking, setSpeaking] = useState(false);
   const lastTriggerRef = useRef(0);
+  const activeLang: LanguageName = replyLang ?? lang;
 
   const speakEmergency = useCallback(
-    async (customText?: string | null) => {
+    async (customText?: string | null, overrideLang?: LanguageName | null) => {
+      const targetLang: LanguageName = overrideLang ?? activeLang;
+      const textToSpeak =
+        customText?.trim() || EMERGENCY_REPLIES[targetLang];
+
       if (!sarvamLive) {
         onToast(
           "Demo Voice Mode: add SARVAM_API_KEY in .env.local for spoken 108 guidance."
@@ -41,16 +45,7 @@ export function EmergencyTab({
       }
       setSpeaking(true);
       try {
-        const targetCode = LANGUAGE_CONFIG[lang].code;
-        let textToSpeak = customText?.trim() || EMERGENCY_SCRIPT;
-        if (!customText && targetCode !== "en-IN") {
-          const translated = await translateText(
-            EMERGENCY_SCRIPT,
-            "en-IN",
-            targetCode
-          );
-          textToSpeak = translated.translated_text;
-        }
+        const targetCode = LANGUAGE_CONFIG[targetLang].code;
         const tts = await synthesizeSpeech(textToSpeak, targetCode);
         await playBase64Audio(tts.audioBase64, tts.mimeType);
       } catch (err) {
@@ -63,18 +58,18 @@ export function EmergencyTab({
         setSpeaking(false);
       }
     },
-    [lang, onToast, sarvamLive]
+    [activeLang, onToast, sarvamLive]
   );
 
   useEffect(() => {
     if (autoSpeakTrigger > 0 && autoSpeakTrigger !== lastTriggerRef.current) {
       lastTriggerRef.current = autoSpeakTrigger;
-      void speakEmergency(autoSpeakText);
+      void speakEmergency(autoSpeakText, replyLang);
     }
-  }, [autoSpeakTrigger, autoSpeakText, speakEmergency]);
+  }, [autoSpeakTrigger, autoSpeakText, replyLang, speakEmergency]);
 
   function handleSpeak() {
-    void speakEmergency(autoSpeakText);
+    void speakEmergency(autoSpeakText, activeLang);
   }
 
   return (
@@ -89,7 +84,7 @@ export function EmergencyTab({
         Chest pain, breathing trouble, fits, confusion, or heavy bleeding?
       </p>
       <p className="mt-2 text-lg font-black text-red-200">
-        Sit down. Do not walk. Call 108 now.
+        {EMERGENCY_REPLIES[activeLang]}
       </p>
 
       <a
@@ -133,7 +128,7 @@ export function EmergencyTab({
           className="inline-flex min-h-12 items-center gap-2 rounded-full bg-[#12365e] px-5 py-3 text-sm font-extrabold text-[#dbeafe] transition hover:bg-[#194678] disabled:opacity-60"
         >
           <Volume2 className="h-4 w-4" aria-hidden="true" />
-          {speaking ? "Speaking…" : `Listen (${lang})`}
+          {speaking ? "Speaking…" : `Listen (${activeLang})`}
         </button>
       </div>
     </section>

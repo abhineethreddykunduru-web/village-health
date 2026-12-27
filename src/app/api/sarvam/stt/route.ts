@@ -1,5 +1,9 @@
 import { NextResponse } from "next/server";
 import {
+  detectLanguageFromText,
+  LANGUAGE_TO_CODE,
+} from "@/lib/language-replies";
+import {
   getSarvamApiKey,
   readSafeSarvamError,
   SARVAM_BASE_URL,
@@ -149,9 +153,17 @@ export async function POST(req: Request) {
       request_id?: string | null;
     };
 
+    const transcript =
+      typeof data.transcript === "string" ? data.transcript : "";
+    const scriptLang = detectLanguageFromText(transcript);
+    const resolvedLangCode = scriptLang
+      ? LANGUAGE_TO_CODE[scriptLang]
+      : (data.language_code ?? null);
+
     return NextResponse.json({
-      transcript: typeof data.transcript === "string" ? data.transcript : "",
-      language_code: data.language_code ?? null,
+      transcript,
+      language_code: resolvedLangCode,
+      detected_language: scriptLang,
       request_id: data.request_id ?? null,
       audio_mime: normalized.mime,
     });

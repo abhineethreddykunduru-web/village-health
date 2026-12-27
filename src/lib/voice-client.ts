@@ -13,6 +13,7 @@ export type BrainIntent =
 export interface BrainExtractResult {
   model: string;
   intent: BrainIntent;
+  detectedLanguage?: LanguageName;
   careAnswer: string | null;
   extracted: {
     village: string | null;
@@ -449,6 +450,7 @@ export async function analyzeWithBrain(
     code?: string;
     model?: string;
     intent?: BrainIntent;
+    detectedLanguage?: LanguageName;
     careAnswer?: string | null;
     extracted?: BrainExtractResult["extracted"];
     reasoning?: string | null;
@@ -466,6 +468,7 @@ export async function analyzeWithBrain(
   return {
     model: data.model ?? "sarvam-105b",
     intent: data.intent ?? "community_report",
+    detectedLanguage: data.detectedLanguage,
     careAnswer: data.careAnswer ?? null,
     extracted: data.extracted,
     reasoning: data.reasoning ?? null,

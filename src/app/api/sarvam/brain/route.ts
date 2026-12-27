@@ -1,5 +1,15 @@
 import { NextResponse } from "next/server";
 import { CONTEXTS, SYMPTOMS, VILLAGES } from "@/lib/data";
+import {
+  detectLanguageFromText,
+  EMERGENCY_REPLIES,
+  GENERAL_CARE_REPLIES,
+  isEmergencyMessage,
+  isKneeOrJointMessage,
+  isPersonalCareMessage,
+  KNEE_CARE_REPLIES,
+  OPTIONAL_FOLLOW_UPS,
+} from "@/lib/language-replies";
 import { checkHealthTextSafety } from "@/lib/safety";
 import {
   getSarvamApiKey,
@@ -8,6 +18,7 @@ import {
   SARVAM_BRAIN_MODEL,
   sarvamTimeoutSignal,
 } from "@/lib/sarvam";
+import type { LanguageName } from "@/lib/types";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -37,14 +48,14 @@ interface ExtractedJson {
   followUpQuestion?: string | null;
 }
 
-const EMERGENCY_TEXT_RE =
-  /\b(chest pain|chest tightness|heart attack|can'?t breathe|cannot breathe|breathing trouble|shortness of breath|unconscious|fits|seizure|heavy bleeding|stroke)\b|ఛాతీ|శ్వాస|छाती|सांस|छातीत|श्वास/i;
-
-const PERSONAL_CARE_RE =
-  /\b(i'?m getting|i have|my |what should i do|what to do|home care|how to treat|hurts|pain|ache|knee|joint|back pain|headache|swelling|burn|sprain)\b/i;
-
-const EMERGENCY_REPLY =
-  "Emergency. Sit down. Do not walk. Call 108 now. Tell the ambulance your age, the problem, your village, a landmark, and your phone number.";
+function normalizeLanguageName(raw: unknown): LanguageName {
+  if (typeof raw !== "string") return "English";
+  const low = raw.trim().toLowerCase();
+  if (low.startsWith("te")) return "Telugu";
+  if (low.startsWith("hi")) return "Hindi";
+  if (low.startsWith("mr")) return "Marathi";
+  return "English";
+}
 
 function stripCodeFences(raw: string): string {
   const trimmed = raw.trim();
@@ -77,11 +88,13 @@ export async function POST(req: Request) {
   }
 
   const text = typeof body.text === "string" ? body.text.trim() : "";
-  const mode = body.mode === "explain" || body.mode === "summarize_note" ? body.mode : "extract";
-  const language =
-    typeof body.language === "string" && body.language.trim()
-      ? body.language.trim().slice(0, 32)
-      : "English";
+  const mode =
+    body.mode === "explain" || body.mode === "summarize_note"
+      ? body.mode
+      : "extract";
+  const requestedLanguage = normalizeLanguageName(body.language);
+  const language: LanguageName =
+    detectLanguageFromText(text) ?? requestedLanguage;
 
   if (!text) {
     return NextResponse.json(
@@ -106,7 +119,7 @@ export async function POST(req: Request) {
           '- "community_report": reporting multiple sick people or houses in a village (or a register/sub-centre entry).',
           "Return ONLY a valid JSON object with these keys:",
           '{"intent": "emergency" | "personal_question" | "community_report",',
-          `"careAnswer": string in ${language} or null. REQUIRED if intent is "personal_question" or "emergency".`,
+          `"careAnswer": string written STRICTLY in ${language} (native script of ${language}) or null. REQUIRED if intent is "personal_question" or "emergency".`,
           '  - For "emergency": calm urgent steps (sit down, do not walk, call 108 now, tell ambulance age/problem/village/landmark/phone).',
           '  - For "personal_question": give 2-3 short, practical basic-care sentences FIRST (for example knee/joint pain: rest, ice pack wrapped in cloth or warm compress, gentle movement when comfortable, avoid heavy strain, and see a doctor/PHC if severe swelling, cannot walk, numbness, or fever; for fever/diarrhoea: rest, clean water/ORS, light food, PHC if worsening).',
           `  - For "community_report": null.`,
@@ -117,18 +130,18 @@ export async function POST(req: Request) {
           `"context": one of [${CONTEXTS.map((c) => `"${c}"`).join(", ")}] or null,`,
           '"severity": boolean (true only if blood in stool, fits, confusion, child not drinking, chest pain, breathing trouble, or death is mentioned),',
           '"reasoning": one short plain-language sentence in English summarizing what was understood,',
-          `"followUpQuestion": one short OPTIONAL sentence in ${language}. For "personal_question", ONLY AFTER answering in careAnswer, gently ask if others in their village have the same issue and optionally share village name and count. For "emergency", null. For "community_report", ask only for missing village/people/houses if missing, else null}.`,
+          `"followUpQuestion": one short OPTIONAL sentence written STRICTLY in ${language}. For "personal_question", ONLY AFTER answering in careAnswer, gently ask if others in their village have the same issue and optionally share village name and count. For "emergency", null. For "community_report", ask only for missing village/people/houses if missing, else null}.`,
           "STRICT SAFETY RULES: Never diagnose a disease. Never name ANY medicine, tablet, painkiller, syrup, antibiotic, or drug. Never suggest ANY dose. Never promise a cure.",
         ].join(" ")
       : mode === "summarize_note"
         ? [
             "You are the Village Health ASHA note assistant.",
-            `Rewrite the dictated ASHA field note into one concise, factual, professional English bullet sentence (max 28 words).`,
+            "Rewrite the dictated ASHA field note into one concise, factual, professional English bullet sentence (max 28 words).",
             "STRICT SAFETY RULES: Never diagnose. Never name any medicine, tablet, syrup, antibiotic, or drug. Never give a dosage. Never promise a cure.",
           ].join(" ")
         : [
             "You are the Village Health early-alert explainer.",
-            `Write 2 short, calm, plain-language sentences in ${language} explaining why this community health signal was flagged using ONLY the provided counts, houses, context, and tier.`,
+            `Write 2 short, calm, plain-language sentences strictly in ${language} explaining why this community health signal was flagged using ONLY the provided counts, houses, context, and tier.`,
             "Mention basic next step only (ASHA check, water/ORS, rest, or PHC/108 for danger signs).",
             "STRICT SAFETY RULES: Never diagnose a disease. Never name any medicine or drug. Never suggest a dose. Never promise a cure.",
           ].join(" ");
@@ -190,7 +203,7 @@ export async function POST(req: Request) {
       }
 
       const textIsEmergency =
-        EMERGENCY_TEXT_RE.test(text) ||
+        isEmergencyMessage(text) ||
         parsed.symptom === "Chest pain" ||
         parsed.symptom === "Breathing trouble";
       const hasMultiPerson =
@@ -200,23 +213,25 @@ export async function POST(req: Request) {
         textIsEmergency || parsed.intent === "emergency"
           ? "emergency"
           : parsed.intent === "personal_question" ||
-              (!hasMultiPerson && PERSONAL_CARE_RE.test(text))
+              (!hasMultiPerson && isPersonalCareMessage(text))
             ? "personal_question"
             : "community_report";
 
       const rawCare =
         typeof parsed.careAnswer === "string" ? parsed.careAnswer.trim() : "";
+      const careMatchesLang =
+        language === "English" || detectLanguageFromText(rawCare) === language;
       let safeCareAnswer: string | null =
-        rawCare && checkHealthTextSafety(rawCare).safe
+        rawCare && careMatchesLang && checkHealthTextSafety(rawCare).safe
           ? rawCare.slice(0, 500)
           : null;
 
       if (intent === "emergency" && !safeCareAnswer) {
-        safeCareAnswer = EMERGENCY_REPLY;
+        safeCareAnswer = EMERGENCY_REPLIES[language];
       } else if (intent === "personal_question" && !safeCareAnswer) {
-        safeCareAnswer = /knee|joint|leg|ankle|swelling/i.test(text)
-          ? "Rest the knee and avoid heavy strain. You can try a cloth-wrapped ice pack for swelling or a warm compress for stiffness, with gentle movement when comfortable. Please see a doctor or PHC if there is strong swelling, fever, numbness, or you cannot walk."
-          : "Rest, drink clean water or ORS, and avoid heavy strain. Please visit a doctor or your nearest PHC if symptoms worsen, last more than a couple of days, or come with fever or severe pain.";
+        safeCareAnswer = isKneeOrJointMessage(text)
+          ? KNEE_CARE_REPLIES[language]
+          : GENERAL_CARE_REPLIES[language];
       }
 
       const safeReasoning =
@@ -225,23 +240,31 @@ export async function POST(req: Request) {
           ? parsed.reasoning.slice(0, 260)
           : null;
 
+      const rawQuestion =
+        typeof parsed.followUpQuestion === "string"
+          ? parsed.followUpQuestion.trim()
+          : "";
+      const questionMatchesLang =
+        language === "English" ||
+        detectLanguageFromText(rawQuestion) === language;
       let safeQuestion =
-        typeof parsed.followUpQuestion === "string" &&
-        checkHealthTextSafety(parsed.followUpQuestion).safe
-          ? parsed.followUpQuestion.slice(0, 220)
+        rawQuestion &&
+        questionMatchesLang &&
+        checkHealthTextSafety(rawQuestion).safe
+          ? rawQuestion.slice(0, 220)
           : null;
 
       if (intent === "emergency") {
         safeQuestion = null;
       } else if (intent === "personal_question" && !safeQuestion) {
-        safeQuestion =
-          "Optional: if others in your village have this too, you can share your village name and how many people.";
+        safeQuestion = OPTIONAL_FOLLOW_UPS[language];
       }
 
       return NextResponse.json({
         model: SARVAM_BRAIN_MODEL,
         mode,
         intent,
+        detectedLanguage: language,
         careAnswer: safeCareAnswer,
         extracted: {
           village:

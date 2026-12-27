@@ -17,6 +17,11 @@ import {
 } from "lucide-react";
 import { LANGUAGE_CONFIG } from "@/lib/data";
 import {
+  EMERGENCY_REPLIES,
+  isEmergencyMessage,
+  resolveSpokenLanguage,
+} from "@/lib/language-replies";
+import {
   aggregateVillage,
   evaluateTier,
   findDuplicateReport,
@@ -46,7 +51,10 @@ interface VoiceAgentPanelProps {
   reports: HealthReport[];
   onSaveReport: (report: HealthReport) => void;
   onDuplicateFound: () => void;
-  onEmergencyDetected: (spokenEmergencyText?: string) => void;
+  onEmergencyDetected: (
+    spokenEmergencyText?: string,
+    detectedLang?: LanguageName
+  ) => void;
   onUseCallReport: (transcript: string) => void;
   onGoToQueue: () => void;
   onToast: (message: string) => void;
@@ -115,14 +123,6 @@ const KEYPAD_LANGS: Array<{
       "Thank you. Your report has been added to the ASHA verification queue. Call 108 immediately for chest pain or breathing trouble.",
   },
 ];
-
-function langFromCode(code: string | null | undefined): LanguageName {
-  if (!code) return "English";
-  if (code.startsWith("te")) return "Telugu";
-  if (code.startsWith("hi")) return "Hindi";
-  if (code.startsWith("mr")) return "Marathi";
-  return "English";
-}
 
 interface CallTurn {
   role: "agent" | "caller";
@@ -275,11 +275,17 @@ export function VoiceAgentPanel({
         parsedEn.context ?? parsedRaw.context ?? "Many school children absent";
       let severity = Boolean(parsedEn.severity ?? parsedRaw.severity);
       let brainCareAnswer: string | null = null;
-      let isEmergency = isEmergencySymptom(symptom);
+      let isEmergency =
+        isEmergencySymptom(symptom) || isEmergencyMessage(`${rawText} ${englishVersion}`);
 
       if (sarvamLive) {
         try {
-          const br = await analyzeWithBrain(englishVersion, detectedLang);
+          const br = await analyzeWithBrain(
+            detectedLang !== "English"
+              ? `${rawText}${englishVersion !== rawText ? `\n(English reference: ${englishVersion})` : ""}`
+              : englishVersion,
+            detectedLang
+          );
           if (br.extracted.village) village = br.extracted.village;
           if (br.extracted.symptom) symptom = br.extracted.symptom;
           if (br.extracted.people) people = br.extracted.people;
@@ -300,7 +306,7 @@ export function VoiceAgentPanel({
       const langMeta =
         KEYPAD_LANGS.find((k) => k.lang === detectedLang) ?? KEYPAD_LANGS[3];
       const replyText = isEmergency
-        ? brainCareAnswer ?? "Emergency. Sit down. Do not walk. Call 108 now."
+        ? brainCareAnswer ?? EMERGENCY_REPLIES[detectedLang]
         : brainCareAnswer ?? langMeta.replyAck;
 
       setTranscript((prev) => [
@@ -309,7 +315,7 @@ export function VoiceAgentPanel({
       ]);
 
       if (isEmergency) {
-        onEmergencyDetected(replyText);
+        onEmergencyDetected(replyText, detectedLang);
         return;
       }
 
@@ -455,8 +461,8 @@ export function VoiceAgentPanel({
               }
               const detected =
                 selectedLang === "auto"
-                  ? langFromCode(stt.language_code)
-                  : selectedLang;
+                  ? resolveSpokenLanguage(spoken, stt.language_code, activeLang)
+                  : resolveSpokenLanguage(spoken, stt.language_code, selectedLang);
               await processCallerStatement(spoken, detected);
             } catch (err) {
               onToast(

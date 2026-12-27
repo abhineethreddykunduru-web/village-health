@@ -65,6 +65,7 @@ export function VillageHealthApp({
   const [toast, setToast] = useState<string | null>(null);
   const [emergencyTrigger, setEmergencyTrigger] = useState(0);
   const [emergencyText, setEmergencyText] = useState<string | null>(null);
+  const [emergencyLang, setEmergencyLang] = useState<LanguageName | null>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const showToast = useCallback((message: string) => {
@@ -242,7 +243,13 @@ export function VillageHealthApp({
             whyState={whyState}
             onSaveReport={handleSaveReport}
             onDuplicateFound={handleDuplicateFound}
-            onEmergencyDetected={(spokenText) => {
+            onLanguageDetected={(detected) => {
+              setLang(detected);
+            }}
+            onEmergencyDetected={(spokenText, detectedLang) => {
+              const targetLang = detectedLang ?? lang;
+              setLang(targetLang);
+              setEmergencyLang(targetLang);
               setEmergencyText(spokenText ?? null);
               setEmergencyTrigger((n) => n + 1);
               selectTab("emergency");
@@ -269,6 +276,7 @@ export function VillageHealthApp({
         {activeTab === "emergency" && (
           <EmergencyTab
             lang={lang}
+            replyLang={emergencyLang}
             sarvamLive={sarvamLive}
             autoSpeakTrigger={emergencyTrigger}
             autoSpeakText={emergencyText}

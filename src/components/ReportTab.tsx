@@ -24,6 +24,17 @@ import {
   VILLAGES,
 } from "@/lib/data";
 import {
+  detectLanguageFromText,
+  EMERGENCY_REPLIES,
+  GENERAL_CARE_REPLIES,
+  isEmergencyMessage,
+  isKneeOrJointMessage,
+  isPersonalCareMessage,
+  KNEE_CARE_REPLIES,
+  OPTIONAL_FOLLOW_UPS,
+  resolveSpokenLanguage,
+} from "@/lib/language-replies";
+import {
   aggregateVillage,
   evaluateTier,
   findDuplicateReport,
@@ -72,7 +83,11 @@ interface ReportTabProps {
   } | null;
   onSaveReport: (report: HealthReport) => void;
   onDuplicateFound: () => void;
-  onEmergencyDetected: (spokenEmergencyText?: string) => void;
+  onEmergencyDetected: (
+    spokenEmergencyText?: string,
+    detectedLang?: LanguageName
+  ) => void;
+  onLanguageDetected?: (detectedLang: LanguageName) => void;
   onGoToQueue?: () => void;
   onResetDemo: () => void;
   onToast: (message: string) => void;
@@ -94,6 +109,7 @@ export function ReportTab({
   onSaveReport,
   onDuplicateFound,
   onEmergencyDetected,
+  onLanguageDetected,
   onGoToQueue,
   onResetDemo,
   onToast,
@@ -235,26 +251,34 @@ export function ReportTab({
   async function extractWithSarvamBrain(
     raw: string,
     englishVersion: string | undefined,
-    channel: "voice" | "register" | "phone" | "manual"
+    channel: "voice" | "register" | "phone" | "manual",
+    replyLangOverride?: LanguageName
   ): Promise<{
     input: ReportInput;
     intent: BrainIntent;
+    replyLang: LanguageName;
     careAnswer: string | null;
     followUpQuestion: string | null;
   }> {
-    const emergencyCheck =
-      /\b(chest pain|chest tightness|heart attack|breathing trouble|can'?t breathe|cannot breathe|shortness of breath|unconscious|fits|seizure|heavy bleeding)\b|ఛాతీ|శ్వాస|छाती|सांस|छातीत|श्वास/i.test(
-        `${raw} ${englishVersion ?? ""}`
-      );
-    const personalCheck =
-      /\b(i'?m getting|i have|my |what should i do|what to do|home care|how to treat|hurts|pain|ache|knee|joint|back pain|headache|swelling|burn|sprain)\b/i.test(
-        `${raw} ${englishVersion ?? ""}`
-      );
+    const replyLang: LanguageName =
+      replyLangOverride ??
+      detectLanguageFromText(raw) ??
+      lang;
+
+    const combined = `${raw} ${englishVersion ?? ""}`;
+    const emergencyCheck = isEmergencyMessage(combined);
+    const personalCheck = isPersonalCareMessage(combined);
 
     if (sarvamLive && raw.trim()) {
       setVoiceBusy("Analyzing with Sarvam 105B Brain…");
       try {
-        const res = await analyzeWithBrain(englishVersion ?? raw, lang);
+        // Send original text so brain always detects/replies in the exact spoken language.
+        const brainInput =
+          replyLang !== "English"
+            ? `${raw}${englishVersion && englishVersion !== raw ? `\n(English reference: ${englishVersion})` : ""}`
+            : (englishVersion ?? raw);
+        const res = await analyzeWithBrain(brainInput, replyLang);
+        const resolvedLang = res.detectedLanguage ?? replyLang;
         const brainFields: Partial<ReportInput> = {};
         if (res.extracted.village) brainFields.village = res.extracted.village;
         if (res.extracted.symptom) brainFields.symptom = res.extracted.symptom;
@@ -264,20 +288,46 @@ export function ReportTab({
         if (typeof res.extracted.severity === "boolean") {
           brainFields.severity = res.extracted.severity;
         }
-        const displayNote = res.careAnswer ?? res.reasoning;
+        const finalIntent: BrainIntent = emergencyCheck
+          ? "emergency"
+          : res.intent;
+        const localizedCare =
+          finalIntent === "emergency"
+            ? (res.careAnswer &&
+                (resolvedLang === "English" ||
+                  detectLanguageFromText(res.careAnswer) === resolvedLang)
+                ? res.careAnswer
+                : EMERGENCY_REPLIES[resolvedLang])
+            : finalIntent === "personal_question"
+              ? (res.careAnswer &&
+                  (resolvedLang === "English" ||
+                    detectLanguageFromText(res.careAnswer) === resolvedLang)
+                  ? res.careAnswer
+                  : isKneeOrJointMessage(combined)
+                    ? KNEE_CARE_REPLIES[resolvedLang]
+                    : GENERAL_CARE_REPLIES[resolvedLang])
+              : null;
+        const localizedFollow =
+          finalIntent === "emergency"
+            ? null
+            : finalIntent === "personal_question"
+              ? (res.followUpQuestion ?? OPTIONAL_FOLLOW_UPS[resolvedLang])
+              : res.followUpQuestion;
+        const displayNote = localizedCare ?? res.reasoning;
         const input = applyParsedFields(
           raw,
           englishVersion,
           brainFields,
           channel,
           displayNote,
-          res.followUpQuestion
+          localizedFollow
         );
         return {
           input,
-          intent: emergencyCheck ? "emergency" : res.intent,
-          careAnswer: res.careAnswer,
-          followUpQuestion: res.followUpQuestion,
+          intent: finalIntent,
+          replyLang: resolvedLang,
+          careAnswer: localizedCare,
+          followUpQuestion: localizedFollow,
         };
       } catch {
         // Fall back gracefully to local multilingual rule parser
@@ -287,39 +337,73 @@ export function ReportTab({
     }
 
     if (emergencyCheck) {
-      const emReply =
-        "Emergency. Sit down. Do not walk. Call 108 now. Tell the ambulance your age, the problem, your village, a landmark, and your phone number.";
-      const input = applyParsedFields(raw, englishVersion, null, channel, emReply, null);
-      return { input, intent: "emergency", careAnswer: emReply, followUpQuestion: null };
+      const emReply = EMERGENCY_REPLIES[replyLang];
+      const input = applyParsedFields(
+        raw,
+        englishVersion,
+        null,
+        channel,
+        emReply,
+        null
+      );
+      return {
+        input,
+        intent: "emergency",
+        replyLang,
+        careAnswer: emReply,
+        followUpQuestion: null,
+      };
     }
 
     if (personalCheck) {
-      const care = /knee|joint|leg|ankle|swelling/i.test(`${raw} ${englishVersion ?? ""}`)
-        ? "Rest the knee and avoid heavy strain. You can try a cloth-wrapped ice pack for swelling or a warm compress for stiffness, with gentle movement when comfortable. Please see a doctor or PHC if there is strong swelling, fever, numbness, or you cannot walk."
-        : "Rest, drink clean water or ORS, and avoid heavy strain. Please visit a doctor or your nearest PHC if symptoms worsen, last more than a couple of days, or come with fever or severe pain.";
-      const optionalFollow =
-        "Optional: if others in your village have this too, you can share your village name and how many people.";
-      const input = applyParsedFields(raw, englishVersion, null, channel, care, optionalFollow);
+      const care = isKneeOrJointMessage(combined)
+        ? KNEE_CARE_REPLIES[replyLang]
+        : GENERAL_CARE_REPLIES[replyLang];
+      const optionalFollow = OPTIONAL_FOLLOW_UPS[replyLang];
+      const input = applyParsedFields(
+        raw,
+        englishVersion,
+        null,
+        channel,
+        care,
+        optionalFollow
+      );
       return {
         input,
         intent: "personal_question",
+        replyLang,
         careAnswer: care,
         followUpQuestion: optionalFollow,
       };
     }
 
-    const input = applyParsedFields(raw, englishVersion, null, channel, null, null);
-    return { input, intent: "community_report", careAnswer: null, followUpQuestion: null };
+    const input = applyParsedFields(
+      raw,
+      englishVersion,
+      null,
+      channel,
+      null,
+      null
+    );
+    return {
+      input,
+      intent: "community_report",
+      replyLang,
+      careAnswer: null,
+      followUpQuestion: null,
+    };
   }
 
   async function autoSpeakReply(
     textToSpeak: string,
-    alreadyLocalized: boolean
+    alreadyLocalized: boolean,
+    targetLangOverride?: LanguageName
   ) {
     if (!sarvamLive || !textToSpeak.trim()) return;
+    const effectiveLang = targetLangOverride ?? lang;
     setSpeakingId("readback");
     try {
-      const targetCode = LANGUAGE_CONFIG[lang].code;
+      const targetCode = LANGUAGE_CONFIG[effectiveLang].code;
       let finalText = textToSpeak.trim();
       if (!alreadyLocalized && targetCode !== "en-IN") {
         const tr = await translateText(finalText, "en-IN", targetCode);
@@ -338,18 +422,28 @@ export function ReportTab({
     input: ReportInput,
     options?: {
       intent?: BrainIntent;
+      replyLang?: LanguageName;
       careAnswer?: string | null;
       followUpQuestion?: string | null;
       autoSpeak?: boolean;
     }
   ) {
     const intent = options?.intent ?? "community_report";
+    const effectiveLang: LanguageName =
+      options?.replyLang ??
+      detectLanguageFromText(input.rawTranscript ?? "") ??
+      lang;
     const careAnswer = options?.careAnswer ?? null;
     const followUp = options?.followUpQuestion ?? null;
 
+    if (effectiveLang !== lang) {
+      onLanguageDetected?.(effectiveLang);
+    }
+
     if (intent === "emergency" || isEmergencySymptom(input.symptom)) {
+      const emergencyText = careAnswer || EMERGENCY_REPLIES[effectiveLang];
       setPending(null);
-      onEmergencyDetected(careAnswer ?? undefined);
+      onEmergencyDetected(emergencyText, effectiveLang);
       return;
     }
 
@@ -358,12 +452,12 @@ export function ReportTab({
       ? `${careAnswer}${followUp ? ` ${followUp}` : ""}`
       : formatReadbackText(input);
 
-    const nextKey = `${lang}:${readbackContent}`;
+    const nextKey = `${effectiveLang}:${readbackContent}`;
     setPending(input);
     setReadbackText(readbackContent);
     setReadbackTranslation(null);
 
-    const targetCode = LANGUAGE_CONFIG[lang].code;
+    const targetCode = LANGUAGE_CONFIG[effectiveLang].code;
     let localized = readbackContent;
     let alreadyLocalized = isPersonal || targetCode === "en-IN";
 
@@ -377,12 +471,12 @@ export function ReportTab({
         // Keep English read-back visible if translation fails
       }
     } else if (isPersonal && targetCode !== "en-IN") {
-      // Already generated in the selected language by Sarvam 105B
+      // Already generated in the exact spoken language
       setReadbackTranslation({ key: nextKey, text: readbackContent });
     }
 
     if (options?.autoSpeak !== false && sarvamLive) {
-      void autoSpeakReply(localized, alreadyLocalized);
+      void autoSpeakReply(localized, alreadyLocalized, effectiveLang);
     }
   }
 
@@ -430,10 +524,11 @@ export function ReportTab({
   ) {
     setVoiceBusy("Transcribing with Sarvam Saaras…");
     try {
-      const selectedCode = LANGUAGE_CONFIG[lang].code;
+      // Pass "unknown" so Saaras auto-detects spoken Telugu / Hindi / Marathi / English
+      // regardless of which header pill is currently active.
       const stt = await transcribeAudio(
         blob,
-        selectedCode,
+        "unknown",
         `village-report.${extension}`
       );
       const transcript = stt.transcript.trim();
@@ -443,8 +538,14 @@ export function ReportTab({
       }
 
       setText(transcript);
-      const detectedCode = stt.language_code ?? selectedCode;
+      const spokenLang = resolveSpokenLanguage(
+        transcript,
+        stt.language_code,
+        lang
+      );
+      const detectedCode = LANGUAGE_CONFIG[spokenLang].code;
       setSourceLang(detectedCode);
+      onLanguageDetected?.(spokenLang);
 
       let englishVersion: string | undefined;
       if (detectedCode !== "en-IN") {
@@ -467,20 +568,22 @@ export function ReportTab({
       const result = await extractWithSarvamBrain(
         transcript,
         englishVersion,
-        "voice"
+        "voice",
+        spokenLang
       );
       await openReadback(result.input, {
         intent: result.intent,
+        replyLang: result.replyLang,
         careAnswer: result.careAnswer,
         followUpQuestion: result.followUpQuestion,
         autoSpeak: true,
       });
       onToast(
         result.intent === "personal_question"
-          ? "Basic care answer ready — speaking reply now."
+          ? `Basic care answer ready (${result.replyLang}) — speaking reply now.`
           : result.intent === "emergency"
-            ? "Emergency detected — calling up 108 guidance."
-            : "Voice report processed. Speaking read-back."
+            ? `Emergency detected (${result.replyLang}) — speaking 108 guidance.`
+            : `Voice report processed (${result.replyLang}). Speaking read-back.`
       );
     } catch (err) {
       if (err instanceof SarvamClientError && err.code === "NOT_CONFIGURED") {
@@ -598,9 +701,17 @@ export function ReportTab({
     }
 
     if (raw) {
-      const result = await extractWithSarvamBrain(raw, englishVersion, "manual");
+      const typedLang = detectLanguageFromText(raw) ?? lang;
+      if (typedLang !== lang) onLanguageDetected?.(typedLang);
+      const result = await extractWithSarvamBrain(
+        raw,
+        englishVersion,
+        "manual",
+        typedLang
+      );
       await openReadback(result.input, {
         intent: result.intent,
+        replyLang: result.replyLang,
         careAnswer: result.careAnswer,
         followUpQuestion: result.followUpQuestion,
         autoSpeak: true,
