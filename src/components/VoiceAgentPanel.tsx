@@ -10,7 +10,6 @@ import {
   PhoneCall,
   PhoneIncoming,
   PhoneMissed,
-  Radio,
   RotateCcw,
   ShieldAlert,
   Square,
@@ -53,12 +52,12 @@ interface VoiceAgentPanelProps {
   onToast: (message: string) => void;
 }
 
-type FlowStep = "enter" | "missed" | "ringing" | "speak" | "queued";
+type FlowStep = "start" | "ringing" | "language" | "speak" | "queued";
 
 const FLOW_STEPS: Array<{ id: FlowStep; label: string }> = [
-  { id: "enter", label: "Enter Number" },
-  { id: "missed", label: "Missed Call" },
+  { id: "start", label: "Missed Call" },
   { id: "ringing", label: "Callback Ringing" },
+  { id: "language", label: "Press 1–4" },
   { id: "speak", label: "Speak Report" },
   { id: "queued", label: "ASHA Queue" },
 ];
@@ -125,12 +124,6 @@ function langFromCode(code: string | null | undefined): LanguageName {
   return "English";
 }
 
-function formatMaskedNumber(raw: string): string {
-  const digits = raw.replace(/\D/g, "").slice(-10);
-  if (digits.length < 4) return "+91 XXXXX XXXXX";
-  return `+91 ${digits.slice(0, 2)}XXX XX${digits.slice(-3)}`;
-}
-
 interface CallTurn {
   role: "agent" | "caller";
   text: string;
@@ -147,8 +140,7 @@ export function VoiceAgentPanel({
   onGoToQueue,
   onToast,
 }: VoiceAgentPanelProps) {
-  const [step, setStep] = useState<FlowStep>("enter");
-  const [phoneInput, setPhoneInput] = useState("9848000108");
+  const [step, setStep] = useState<FlowStep>("start");
   const [selectedLang, setSelectedLang] = useState<LanguageName | "auto">("auto");
   const [activeLang, setActiveLang] = useState<LanguageName>("Telugu");
   const [transcript, setTranscript] = useState<CallTurn[]>([]);
@@ -164,11 +156,9 @@ export function VoiceAgentPanel({
   const recorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const chunksRef = useRef<Blob[]>([]);
-  const stepTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     return () => {
-      if (stepTimerRef.current) clearTimeout(stepTimerRef.current);
       if (recorderRef.current && recorderRef.current.state !== "inactive") {
         recorderRef.current.stop();
       }
@@ -204,30 +194,19 @@ export function VoiceAgentPanel({
 
   function handleGiveMissedCall() {
     primeMobileAudio();
-    const digits = phoneInput.replace(/\D/g, "");
-    if (digits.length < 10) {
-      onToast("Enter a 10-digit demo phone number to simulate a missed call.");
-      return;
-    }
     setTranscript([]);
     setSavedReport(null);
-    setSelectedLang("auto");
     setLastAgentReply(null);
-    setStep("missed");
-
-    if (stepTimerRef.current) clearTimeout(stepTimerRef.current);
-    stepTimerRef.current = setTimeout(() => {
-      setStep("ringing");
-    }, 1500);
+    setSelectedLang("auto");
+    setStep("ringing");
   }
 
   function handleAnswerCall() {
     primeMobileAudio();
-    if (stepTimerRef.current) clearTimeout(stepTimerRef.current);
-    setStep("speak");
     const intro =
-      "Namaste, Village Health callback. Press 1 Telugu, 2 Hindi, 3 Marathi, 4 English — or just speak in your language.";
+      "Namaste, Village Health callback. Press 1 for Telugu, 2 for Hindi, 3 for Marathi, 4 for English, or auto-detect your voice.";
     setTranscript([{ role: "agent", text: intro, lang: "English" }]);
+    setStep("language");
     void speakInLanguage(intro, "English");
   }
 
@@ -236,11 +215,12 @@ export function VoiceAgentPanel({
     setSelectedLang(choice);
     if (choice === "auto") {
       const msg =
-        "Auto-detect on. Speak directly in Telugu, Hindi, Marathi, or English.";
+        "Auto-detect enabled. Please speak directly in Telugu, Hindi, Marathi, or English.";
       setTranscript((prev) => [
         ...prev,
         { role: "agent", text: msg, lang: "English" },
       ]);
+      setStep("speak");
       void speakInLanguage(msg, "English");
       return;
     }
@@ -251,10 +231,11 @@ export function VoiceAgentPanel({
       ...prev,
       {
         role: "agent",
-        text: `[Key ${entry.digit}] ${entry.greeting}`,
+        text: `[Pressed ${entry.digit} · ${entry.lang}] ${entry.greeting}`,
         lang: choice,
       },
     ]);
+    setStep("speak");
     void speakInLanguage(entry.greeting, choice);
   }
 
@@ -319,8 +300,7 @@ export function VoiceAgentPanel({
       const langMeta =
         KEYPAD_LANGS.find((k) => k.lang === detectedLang) ?? KEYPAD_LANGS[3];
       const replyText = isEmergency
-        ? brainCareAnswer ??
-          "Emergency. Sit down. Do not walk. Call 108 now."
+        ? brainCareAnswer ?? "Emergency. Sit down. Do not walk. Call 108 now."
         : brainCareAnswer ?? langMeta.replyAck;
 
       setTranscript((prev) => [
@@ -333,10 +313,8 @@ export function VoiceAgentPanel({
         return;
       }
 
-      // Auto-speak reply in the same language
       void speakInLanguage(replyText, detectedLang);
 
-      // Build and save report straight into the live ASHA Queue
       const reportInput: ReportInput = {
         village,
         symptom,
@@ -470,7 +448,9 @@ export function VoiceAgentPanel({
               );
               const spoken = stt.transcript.trim();
               if (!spoken) {
-                onToast("No speech heard — try again or tap Simulate Spoken Call.");
+                onToast(
+                  "No speech heard — try again or tap Simulate Demo Report."
+                );
                 return;
               }
               const detected =
@@ -494,13 +474,14 @@ export function VoiceAgentPanel({
       recorder.start();
       setIsRecording(true);
     } catch {
-      onToast("Mic blocked — tap Simulate Spoken Call to test the callback flow.");
+      onToast(
+        "Mic blocked — tap Simulate Demo Report to complete the Demo Call."
+      );
     }
   }
 
   function handleResetFlow() {
-    if (stepTimerRef.current) clearTimeout(stepTimerRef.current);
-    setStep("enter");
+    setStep("start");
     setTranscript([]);
     setSavedReport(null);
     setLastAgentReply(null);
@@ -511,7 +492,7 @@ export function VoiceAgentPanel({
 
   return (
     <div className="rounded-2xl border border-violet-400/30 bg-[linear-gradient(150deg,rgba(46,16,101,0.45),rgba(7,24,44,0.92))] p-4">
-      {/* Header + story tagline */}
+      {/* Header + clear DEMO CALL badge */}
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h3 className="m-0 flex items-center gap-2 text-base font-black text-white">
@@ -519,23 +500,18 @@ export function VoiceAgentPanel({
               className="h-4 w-4 text-violet-300"
               aria-hidden="true"
             />
-            Missed Call Phone Agent (Demo)
+            Missed Call Phone Agent
           </h3>
           <p className="mb-0 mt-1 text-xs font-extrabold tracking-wide text-emerald-300">
             No app, no internet, no reading.
           </p>
-          <p className="mb-0 mt-0.5 text-xs leading-relaxed text-violet-100/80">
-            Villager gives a missed call → system calls back → pick language by
-            keypad (1–4) or auto-detect speech → reply in same language → sent
-            to ASHA queue.
-          </p>
         </div>
-        <span className="rounded-full border border-violet-400/50 bg-violet-950/80 px-2.5 py-0.5 text-[10px] font-extrabold tracking-wide text-violet-200">
-          DEMO · SAMVAAD
+        <span className="rounded-full border border-amber-400/70 bg-amber-950/85 px-3 py-1 text-[10px] font-black tracking-wider text-amber-200">
+          DEMO CALL · NOT A REAL LINE
         </span>
       </div>
 
-      {/* Exact 5-step flow indicator */}
+      {/* 5-step progress flow */}
       <div className="mt-3 flex flex-wrap items-center gap-1.5 pb-1">
         {FLOW_STEPS.map((s, idx) => {
           const isDone = idx < currentIdx;
@@ -564,138 +540,124 @@ export function VoiceAgentPanel({
         })}
       </div>
 
-      {/* Step 1: Enter Number */}
-      {step === "enter" && (
-        <div className="mt-3 rounded-2xl border border-white/10 bg-black/25 p-3.5">
-          <label
-            htmlFor="vh-missed-phone"
-            className="text-[10px] font-extrabold uppercase tracking-wider text-violet-300"
-          >
-            Enter villager phone number (demo only — not stored)
-          </label>
-          <div className="mt-1.5 flex flex-wrap gap-2">
-            <div className="flex min-w-[190px] flex-1 items-center rounded-xl border border-[#2a4d77] bg-[#07182c] px-3">
-              <span className="mr-2 font-mono text-sm font-bold text-[#a9c3e8]">
-                +91
-              </span>
-              <input
-                id="vh-missed-phone"
-                type="tel"
-                inputMode="numeric"
-                maxLength={10}
-                value={phoneInput}
-                onChange={(e) =>
-                  setPhoneInput(e.target.value.replace(/\D/g, "").slice(0, 10))
-                }
-                placeholder="9848000108"
-                className="w-full bg-transparent py-2.5 font-mono text-base font-bold text-white outline-none"
-              />
-            </div>
-            <button
-              type="button"
-              onClick={handleGiveMissedCall}
-              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-violet-600 px-4 py-2.5 text-sm font-extrabold text-white transition hover:bg-violet-500 active:scale-[0.98]"
-            >
-              <PhoneMissed className="h-4 w-4" aria-hidden="true" />
-              Give Missed Call
-            </button>
-          </div>
-          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#a9c3e8]">
-            <span>
-              Toll-free placeholder:{" "}
-              <strong className="font-mono text-white">+91 1800-XXX-XXXX</strong>
-            </span>
-            <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/35 bg-amber-950/50 px-2.5 py-0.5 text-[10px] font-bold text-amber-200">
-              <Radio className="h-3 w-3" aria-hidden="true" />
-              ₹0 missed call
-            </span>
-          </div>
-        </div>
-      )}
-
-      {/* Step 2: Missed Call Logged */}
-      {step === "missed" && (
-        <div className="mt-3 rounded-2xl border border-amber-400/40 bg-amber-950/35 p-4 text-center">
-          <PhoneMissed
-            className="mx-auto h-8 w-8 animate-pulse text-amber-300"
-            aria-hidden="true"
-          />
-          <div className="mt-2 text-sm font-black text-white">
-            Missed call received from {formatMaskedNumber(phoneInput)}
-          </div>
-          <p className="mb-0 mt-1 text-xs text-amber-100/80">
-            Call dropped safely at ₹0 cost. Starting callback…
-          </p>
-        </div>
-      )}
-
-      {/* Step 3: Callback Ringing */}
-      {step === "ringing" && (
-        <div className="mt-3 rounded-2xl border border-emerald-400/50 bg-emerald-950/40 p-4 text-center">
-          <PhoneCall
-            className="mx-auto h-9 w-9 animate-bounce text-emerald-300"
-            aria-hidden="true"
-          />
-          <div className="mt-2 text-base font-black text-white">
-            Callback ringing…
-          </div>
-          <p className="mb-0 mt-0.5 text-xs text-emerald-100/85">
-            Village Health calling {formatMaskedNumber(phoneInput)}
+      {/* Step 1: One big unmistakable button — zero number typing confusion */}
+      {step === "start" && (
+        <div className="mt-3 rounded-2xl border border-white/10 bg-black/25 p-5 text-center">
+          <p className="m-0 text-xs leading-relaxed text-[#dbeafe]">
+            Tap once to simulate a villager giving a ₹0 missed call to{" "}
+            <strong className="font-mono text-white">+91 1800-XXX-XXXX</strong>{" "}
+            (Samvaad placeholder).
           </p>
           <button
             type="button"
-            onClick={handleAnswerCall}
-            className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-full bg-emerald-600 px-6 py-2.5 text-sm font-black text-white shadow-lg transition hover:bg-emerald-500 active:scale-95"
+            onClick={handleGiveMissedCall}
+            className="mx-auto mt-4 flex min-h-16 w-full max-w-md items-center justify-center gap-3 rounded-2xl bg-violet-600 px-6 py-4 text-lg font-black text-white shadow-[0_14px_34px_rgba(124,58,237,0.45)] transition hover:bg-violet-500 active:scale-[0.98]"
           >
-            <PhoneCall className="h-4 w-4" aria-hidden="true" />
-            Answer Call
+            <PhoneMissed className="h-6 w-6" aria-hidden="true" />
+            Give Missed Call (Demo Call)
+          </button>
+          <p className="mb-0 mt-2.5 text-[11px] font-semibold text-amber-200/90">
+            No phone number required · Simulated callback right inside this screen
+          </p>
+        </div>
+      )}
+
+      {/* Step 2: Callback Ringing screen */}
+      {step === "ringing" && (
+        <div className="mt-3 rounded-2xl border-2 border-emerald-400/60 bg-emerald-950/45 p-5 text-center">
+          <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/50 bg-amber-950/70 px-2.5 py-0.5 text-[10px] font-black text-amber-200">
+            DEMO CALL · ₹0 MISSED CALL LOGGED
+          </span>
+          <div className="mx-auto mt-3 flex h-16 w-16 items-center justify-center rounded-full bg-emerald-500/20 ring-4 ring-emerald-400/30">
+            <PhoneCall
+              className="h-8 w-8 animate-bounce text-emerald-300"
+              aria-hidden="true"
+            />
+          </div>
+          <div className="mt-3 text-lg font-black text-white">
+            Callback Ringing…
+          </div>
+          <p className="mb-0 mt-0.5 text-xs text-emerald-100/85">
+            Village Health calling back villager (+91 1800-XXX-XXXX)
+          </p>
+          <div className="mt-4 flex flex-wrap justify-center gap-2">
+            <button
+              type="button"
+              onClick={handleAnswerCall}
+              className="inline-flex min-h-14 items-center gap-2 rounded-full bg-emerald-600 px-8 py-3 text-base font-black text-white shadow-[0_12px_28px_rgba(16,185,129,0.4)] transition hover:bg-emerald-500 active:scale-95"
+            >
+              <PhoneCall className="h-5 w-5" aria-hidden="true" />
+              Answer Call
+            </button>
+            <button
+              type="button"
+              onClick={handleResetFlow}
+              className="inline-flex min-h-14 items-center rounded-full border border-white/15 bg-white/5 px-5 py-3 text-xs font-extrabold text-[#dbeafe] hover:bg-white/10"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Step 3: Keypad Language Select (1 Telugu, 2 Hindi, 3 Marathi, 4 English) */}
+      {step === "language" && (
+        <div className="mt-3 rounded-2xl border border-white/10 bg-[#050f1d] p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="text-xs font-black uppercase tracking-wider text-violet-300">
+              Demo Call Connected · Choose language on keypad
+            </div>
+            <span className="rounded-full bg-emerald-600/25 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
+              Live
+            </span>
+          </div>
+          <div className="mt-3 grid grid-cols-2 gap-2.5">
+            {KEYPAD_LANGS.map((k) => (
+              <button
+                key={k.digit}
+                type="button"
+                onClick={() => handleKeypadSelect(k.lang)}
+                className="flex min-h-16 flex-col items-center justify-center rounded-2xl border border-white/15 bg-white/5 px-3 py-2 text-center transition hover:border-emerald-400 hover:bg-emerald-600/20 active:scale-95"
+              >
+                <span className="text-[11px] font-black text-emerald-300">
+                  Press {k.digit}
+                </span>
+                <span className="text-base font-black text-white">
+                  {k.native}
+                  {k.lang !== "English" ? ` · ${k.lang}` : ""}
+                </span>
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            onClick={() => handleKeypadSelect("auto")}
+            className="mt-2.5 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-violet-400/40 bg-violet-950/45 px-4 py-2 text-xs font-extrabold text-violet-100 transition hover:bg-violet-900/50 active:scale-[0.98]"
+          >
+            Auto-detect spoken language (speak directly)
           </button>
         </div>
       )}
 
-      {/* Step 4: Keypad / Auto-detect + Speak Report */}
+      {/* Step 4: Speak Report */}
       {step === "speak" && (
-        <div className="mt-3 space-y-3 rounded-2xl border border-white/10 bg-[#050f1d] p-3.5">
-          <div>
-            <div className="text-[10px] font-extrabold uppercase tracking-wider text-violet-300">
-              Select language by keypad (or auto-detect spoken language)
+        <div className="mt-3 space-y-3 rounded-2xl border border-white/10 bg-[#050f1d] p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="text-xs font-black text-white">
+              Language:{" "}
+              <span className="text-emerald-300">
+                {selectedLang === "auto"
+                  ? "Auto-detect (speak any)"
+                  : selectedLang}
+              </span>
             </div>
-            <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-5">
-              {KEYPAD_LANGS.map((k) => {
-                const active = selectedLang === k.lang;
-                return (
-                  <button
-                    key={k.digit}
-                    type="button"
-                    onClick={() => handleKeypadSelect(k.lang)}
-                    className={`flex min-h-12 flex-col items-center justify-center rounded-xl border px-2 py-1.5 text-center transition active:scale-95 ${
-                      active
-                        ? "border-emerald-400 bg-emerald-600/30 text-white"
-                        : "border-white/10 bg-white/5 text-[#dbeafe] hover:bg-white/10"
-                    }`}
-                  >
-                    <span className="text-[10px] font-black text-emerald-300">
-                      Press {k.digit}
-                    </span>
-                    <span className="text-xs font-extrabold">{k.native}</span>
-                  </button>
-                );
-              })}
-              <button
-                type="button"
-                onClick={() => handleKeypadSelect("auto")}
-                className={`col-span-2 flex min-h-12 flex-col items-center justify-center rounded-xl border px-2 py-1.5 text-center transition active:scale-95 sm:col-span-1 ${
-                  selectedLang === "auto"
-                    ? "border-violet-400 bg-violet-600/30 text-white"
-                    : "border-white/10 bg-white/5 text-[#dbeafe] hover:bg-white/10"
-                }`}
-              >
-                <span className="text-[10px] font-black text-violet-300">
-                  Auto
-                </span>
-                <span className="text-xs font-extrabold">Speak any</span>
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => setStep("language")}
+              className="rounded-full bg-[#12365e] px-3 py-1 text-[10px] font-extrabold text-[#dbeafe] hover:bg-[#194678]"
+            >
+              Change key (1–4)
+            </button>
           </div>
 
           <div className="flex flex-wrap gap-2">
@@ -703,33 +665,29 @@ export function VoiceAgentPanel({
               type="button"
               disabled={Boolean(busy)}
               onClick={() => void handleRecordCallVoice()}
-              className={`inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-extrabold text-white transition active:scale-[0.98] disabled:opacity-60 ${
+              className={`inline-flex min-h-14 flex-1 items-center justify-center gap-2 rounded-2xl px-4 py-3 text-sm font-black text-white transition active:scale-[0.98] disabled:opacity-60 ${
                 isRecording
                   ? "bg-red-600 hover:bg-red-500"
                   : "bg-emerald-600 hover:bg-emerald-500"
               }`}
             >
               {busy ? (
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
               ) : isRecording ? (
                 <Square className="h-4 w-4 fill-white" aria-hidden="true" />
               ) : (
-                <Mic className="h-4 w-4" aria-hidden="true" />
+                <Mic className="h-5 w-5" aria-hidden="true" />
               )}
-              {busy
-                ? busy
-                : isRecording
-                  ? "Stop Speaking"
-                  : "Speak Report"}
+              {busy ? busy : isRecording ? "Stop Speaking" : "Speak Report"}
             </button>
 
             <button
               type="button"
               disabled={Boolean(busy) || isRecording}
               onClick={() => void handleSampleSpokenReport()}
-              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-violet-400/40 bg-violet-950/60 px-4 py-2.5 text-xs font-extrabold text-violet-100 transition hover:bg-violet-900/60 active:scale-[0.98] disabled:opacity-60"
+              className="inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl border border-violet-400/45 bg-violet-950/60 px-4 py-3 text-xs font-extrabold text-violet-100 transition hover:bg-violet-900/60 active:scale-[0.98] disabled:opacity-60"
             >
-              Simulate Spoken Call (
+              Simulate Demo Report (
               {selectedLang === "auto" ? activeLang : selectedLang})
             </button>
           </div>
@@ -738,11 +696,14 @@ export function VoiceAgentPanel({
 
       {/* Step 5: Added to ASHA Queue */}
       {step === "queued" && savedReport && (
-        <div className="mt-3 rounded-2xl border border-emerald-400/45 bg-emerald-950/35 p-3.5">
+        <div className="mt-3 rounded-2xl border border-emerald-400/45 bg-emerald-950/35 p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-sm font-black text-emerald-200">
-              <CheckCircle2 className="h-5 w-5 text-emerald-400" aria-hidden="true" />
-              Sent to ASHA Queue
+              <CheckCircle2
+                className="h-5 w-5 text-emerald-400"
+                aria-hidden="true"
+              />
+              Demo Call Sent to ASHA Queue
             </div>
             <span
               className="rounded-full px-2.5 py-0.5 text-[11px] font-black text-slate-950"
@@ -780,18 +741,18 @@ export function VoiceAgentPanel({
               className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-4 py-2 text-xs font-extrabold text-white transition hover:bg-white/10"
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-              New Missed Call
+              New Demo Call
             </button>
           </div>
         </div>
       )}
 
-      {/* Live call transcript + replay last voice reply */}
+      {/* Call transcript + replay voice reply */}
       {transcript.length > 0 && (
         <div className="mt-3 space-y-2 rounded-2xl border border-white/10 bg-[#050f1d] p-3">
           <div className="flex items-center justify-between gap-2">
             <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#a9c3e8]">
-              Callback transcript ({activeLang})
+              Demo Call transcript ({activeLang})
             </span>
             {lastAgentReply && (
               <button
@@ -816,7 +777,10 @@ export function VoiceAgentPanel({
               }`}
             >
               <span className="mr-1.5 text-[10px] font-black uppercase tracking-wider opacity-80">
-                {turn.role === "agent" ? "Village Health" : `Caller (${turn.lang})`}:
+                {turn.role === "agent"
+                  ? "Village Health"
+                  : `Caller (${turn.lang})`}
+                :
               </span>
               {turn.text}
             </div>
@@ -830,11 +794,10 @@ export function VoiceAgentPanel({
           aria-hidden="true"
         />
         <span>
-          <strong>Demo mode notice:</strong> Simulated missed-call telephony
-          using the live Sarvam Saaras + Mayura + 105B + Bulbul stack. Connect a
-          Samvaad inbound/outbound number later for real PSTN calls. Safety: no
-          medicine name, no dose, no cure promise; chest pain / breathing
-          trouble triggers 108.
+          <strong>Demo Call only:</strong> Simulated missed-call telephony
+          powered by Sarvam Saaras + Mayura + 105B + Bulbul. Wire a Samvaad
+          number later for real PSTN calls. Safety: no medicine name, no dose,
+          no cure promise; chest pain / breathing trouble triggers 108.
         </span>
       </div>
     </div>
