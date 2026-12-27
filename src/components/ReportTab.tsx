@@ -895,7 +895,7 @@ export function ReportTab({
             className="vh-input mt-1.5 resize-y"
           />
           {translatedText && (
-            <div className="mt-1.5 rounded-xl border border-sky-500/35 bg-sky-950/40 px-3 py-2 text-xs text-sky-100">
+            <div className="vh-enter-snap mt-1.5 rounded-xl border border-sky-500/35 bg-sky-950/40 px-3 py-2 text-xs text-sky-100">
               <span className="font-extrabold text-sky-300">
                 Mayura (English):{" "}
               </span>
@@ -903,7 +903,7 @@ export function ReportTab({
             </div>
           )}
           {(brainReasoning || followUpQuestion) && (
-            <div className="mt-1.5 rounded-xl border border-violet-400/35 bg-violet-950/35 px-3 py-2 text-xs text-violet-100">
+            <div className="vh-enter-snap mt-1.5 rounded-xl border border-violet-400/35 bg-violet-950/35 px-3 py-2 text-xs text-violet-100">
               <div className="flex items-center gap-1.5 font-extrabold text-violet-300">
                 <Brain className="h-3.5 w-3.5" aria-hidden="true" />
                 Sarvam 105B Brain
@@ -1063,7 +1063,7 @@ export function ReportTab({
         </button>
 
         {pending && (
-          <div className="mt-4 rounded-2xl border border-blue-500/80 bg-[#172554] p-4">
+          <div className="vh-enter-snap mt-4 rounded-2xl border border-blue-500/80 bg-[#172554] p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <strong className="text-sm font-black text-blue-100">
                 Read-back ({lang})

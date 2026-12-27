@@ -239,7 +239,7 @@ export function AshaQueueTab({
         </div>
       ) : (
         <div className="space-y-3">
-          {queue.map((report) => {
+          {queue.map((report, idx) => {
             const isDictating = dictatingId === report.id;
             const isBusy = busyId === report.id;
             const notes = report.ashaNotes ?? [];
@@ -247,7 +247,7 @@ export function AshaQueueTab({
             return (
               <article
                 key={report.id}
-                className="rounded-2xl border border-white/10 bg-[#0a1d33]/90 p-4"
+                className={`vh-enter-snap vh-stagger-${Math.min(4, idx + 1)} rounded-2xl border border-white/10 bg-[#0a1d33]/90 p-4`}
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>

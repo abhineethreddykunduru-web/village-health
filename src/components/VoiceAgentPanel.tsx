@@ -542,7 +542,7 @@ export function VoiceAgentPanel({
 
       {/* Step 1: One big unmistakable button — zero number typing confusion */}
       {step === "start" && (
-        <div className="mt-3 rounded-2xl border border-white/10 bg-black/25 p-5 text-center">
+        <div className="vh-enter-snap mt-3 rounded-2xl border border-white/10 bg-black/25 p-5 text-center">
           <p className="m-0 text-xs leading-relaxed text-[#dbeafe]">
             Tap once to simulate a villager giving a ₹0 missed call to{" "}
             <strong className="font-mono text-white">+91 1800-XXX-XXXX</strong>{" "}
@@ -564,7 +564,7 @@ export function VoiceAgentPanel({
 
       {/* Step 2: Callback Ringing screen */}
       {step === "ringing" && (
-        <div className="mt-3 rounded-2xl border-2 border-emerald-400/60 bg-emerald-950/45 p-5 text-center">
+        <div className="vh-enter-snap mt-3 rounded-2xl border-2 border-emerald-400/60 bg-emerald-950/45 p-5 text-center">
           <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/50 bg-amber-950/70 px-2.5 py-0.5 text-[10px] font-black text-amber-200">
             DEMO CALL · ₹0 MISSED CALL LOGGED
           </span>
@@ -602,7 +602,7 @@ export function VoiceAgentPanel({
 
       {/* Step 3: Keypad Language Select (1 Telugu, 2 Hindi, 3 Marathi, 4 English) */}
       {step === "language" && (
-        <div className="mt-3 rounded-2xl border border-white/10 bg-[#050f1d] p-4">
+        <div className="vh-enter-snap mt-3 rounded-2xl border border-white/10 bg-[#050f1d] p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="text-xs font-black uppercase tracking-wider text-violet-300">
               Demo Call Connected · Choose language on keypad
@@ -641,7 +641,7 @@ export function VoiceAgentPanel({
 
       {/* Step 4: Speak Report */}
       {step === "speak" && (
-        <div className="mt-3 space-y-3 rounded-2xl border border-white/10 bg-[#050f1d] p-4">
+        <div className="vh-enter-snap mt-3 space-y-3 rounded-2xl border border-white/10 bg-[#050f1d] p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="text-xs font-black text-white">
               Language:{" "}
@@ -696,7 +696,7 @@ export function VoiceAgentPanel({
 
       {/* Step 5: Added to ASHA Queue */}
       {step === "queued" && savedReport && (
-        <div className="mt-3 rounded-2xl border border-emerald-400/45 bg-emerald-950/35 p-4">
+        <div className="vh-enter-snap mt-3 rounded-2xl border border-emerald-400/45 bg-emerald-950/35 p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-sm font-black text-emerald-200">
               <CheckCircle2

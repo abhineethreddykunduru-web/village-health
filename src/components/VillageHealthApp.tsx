@@ -181,7 +181,7 @@ export function VillageHealthApp({
           aria-label="Village signal summary"
           className="mb-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4"
         >
-          <div className="rounded-2xl border border-white/10 bg-[#0a1d33]/85 px-3.5 py-2.5">
+          <div className="vh-enter-snap vh-stagger-1 rounded-2xl border border-white/10 bg-[#0a1d33]/85 px-3.5 py-2.5">
             <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#a9c3e8]">
               <MapPin className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
               Active Villages
@@ -190,7 +190,7 @@ export function VillageHealthApp({
               {kpis.villages}
             </div>
           </div>
-          <div className="rounded-2xl border border-white/10 bg-[#0a1d33]/85 px-3.5 py-2.5">
+          <div className="vh-enter-snap vh-stagger-2 rounded-2xl border border-white/10 bg-[#0a1d33]/85 px-3.5 py-2.5">
             <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#a9c3e8]">
               <Users className="h-3.5 w-3.5 text-sky-400" aria-hidden="true" />
               People Reported
@@ -199,7 +199,7 @@ export function VillageHealthApp({
               {kpis.people}
             </div>
           </div>
-          <div className="rounded-2xl border border-white/10 bg-[#0a1d33]/85 px-3.5 py-2.5">
+          <div className="vh-enter-snap vh-stagger-3 rounded-2xl border border-white/10 bg-[#0a1d33]/85 px-3.5 py-2.5">
             <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#a9c3e8]">
               <Building2 className="h-3.5 w-3.5 text-violet-400" aria-hidden="true" />
               Different Houses
@@ -208,7 +208,7 @@ export function VillageHealthApp({
               {kpis.houses}
             </div>
           </div>
-          <div className="rounded-2xl border border-white/10 bg-[#0a1d33]/85 px-3.5 py-2.5">
+          <div className="vh-enter-snap vh-stagger-4 rounded-2xl border border-white/10 bg-[#0a1d33]/85 px-3.5 py-2.5">
             <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#a9c3e8]">
               {kpis.queue > 0 ? (
                 <Activity className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" />
@@ -227,7 +227,7 @@ export function VillageHealthApp({
           <div
             role="status"
             aria-live="polite"
-            className="mb-4 rounded-2xl border border-emerald-400 bg-[#052e22] px-4 py-3 text-sm font-bold text-emerald-100 shadow-lg"
+            className="vh-enter-snap mb-4 rounded-2xl border border-emerald-400 bg-[#052e22] px-4 py-3 text-sm font-bold text-emerald-100 shadow-lg"
           >
             {toast}
           </div>

@@ -204,6 +204,7 @@ export function VillageMapTab({ reports }: VillageMapTabProps) {
                     strokeDasharray={riskCorridor ? "6 4" : "5 6"}
                     strokeLinecap="round"
                     opacity={riskCorridor || isConnectedToSelected ? 1 : 0.75}
+                    className={riskCorridor ? "vh-corridor-pulse" : undefined}
                   />
                 </g>
               );
@@ -312,6 +313,7 @@ export function VillageMapTab({ reports }: VillageMapTabProps) {
                       r={radius + 7}
                       fill={color}
                       opacity={0.18}
+                      className="vh-pin-halo"
                     />
                   )}
                   {isSelected && (
