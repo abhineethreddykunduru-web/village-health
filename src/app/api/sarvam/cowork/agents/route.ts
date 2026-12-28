@@ -19,8 +19,7 @@ export async function GET() {
   if (!apiKey) {
     return NextResponse.json(
       {
-        error:
-          "Sarvam Cowork agents require SARVAM_API_KEY in .env.local or Vercel environment variables.",
+        error: "Sarvam Cowork agents are currently unavailable.",
         code: "NOT_CONFIGURED",
       },
       { status: 503 }

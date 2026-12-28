@@ -46,6 +46,7 @@ interface AshaQueueTabProps {
   reports: HealthReport[];
   onAction: (id: string, action: QueueAction, outcome?: FollowUpOutcome) => void;
   onAddNote: (reportId: string, note: AshaNote) => void;
+  onClearQueue?: () => void;
   onToast: (message: string) => void;
 }
 
@@ -62,6 +63,7 @@ export function AshaQueueTab({
   reports,
   onAction,
   onAddNote,
+  onClearQueue,
   onToast,
 }: AshaQueueTabProps) {
   const [dictatingId, setDictatingId] = useState<string | null>(null);
@@ -261,9 +263,21 @@ export function AshaQueueTab({
         <h2 className="m-0 text-2xl font-black tracking-[-0.02em] text-[#131F17]">
           {t.asha.title}
         </h2>
-        <span className="rounded-full border border-[#B4D1BD] bg-[#E6F1E9] px-3 py-1 text-xs font-extrabold text-[#145032]">
-          {queue.length} {t.asha.active}
-        </span>
+        <div className="flex items-center gap-2">
+          <span className="rounded-full border border-[#B4D1BD] bg-[#E6F1E9] px-3 py-1 text-xs font-extrabold text-[#145032]">
+            {queue.length} {t.asha.active}
+          </span>
+          {onClearQueue && queue.length > 0 && (
+            <button
+              type="button"
+              onClick={onClearQueue}
+              className="inline-flex min-h-8 items-center gap-1 rounded-full border border-[#D6CEBC] bg-white px-3 py-1 text-xs font-extrabold text-[#1F2E22] transition hover:bg-[#F0EBE0] active:scale-95"
+            >
+              <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
+              {t.report.resetDemo}
+            </button>
+          )}
+        </div>
       </div>
       <p className="mb-4 text-[15px] font-semibold leading-relaxed text-[#38463A]">
         {t.asha.description}

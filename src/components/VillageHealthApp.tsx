@@ -273,6 +273,7 @@ export function VillageHealthApp({
             reports={reports}
             onAction={handleQueueAction}
             onAddNote={handleAddNote}
+            onClearQueue={handleResetDemo}
             onToast={showToast}
           />
         )}

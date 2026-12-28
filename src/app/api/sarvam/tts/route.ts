@@ -34,8 +34,7 @@ export async function POST(req: Request) {
   if (!apiKey) {
     return NextResponse.json(
       {
-        error:
-          "Sarvam TTS is not configured. Add SARVAM_API_KEY in .env.local to enable spoken read-back.",
+        error: "Voice playback is currently unavailable.",
         code: "NOT_CONFIGURED",
       },
       { status: 503 }

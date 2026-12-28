@@ -29,8 +29,7 @@ export async function POST(req: Request) {
   if (!apiKey) {
     return NextResponse.json(
       {
-        error:
-          "Sarvam Token Factory chat requires SARVAM_API_KEY in .env.local or Vercel environment variables.",
+        error: "Token Factory chat is currently unavailable.",
         code: "NOT_CONFIGURED",
       },
       { status: 503 }

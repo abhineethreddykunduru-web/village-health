@@ -77,8 +77,7 @@ export async function POST(req: Request) {
   if (!apiKey) {
     return NextResponse.json(
       {
-        error:
-          "Sarvam STT is not configured. Add SARVAM_API_KEY in .env.local to enable live voice transcription.",
+        error: "Voice transcription is currently unavailable.",
         code: "NOT_CONFIGURED",
       },
       { status: 503 }

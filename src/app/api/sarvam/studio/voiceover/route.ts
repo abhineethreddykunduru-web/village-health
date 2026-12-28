@@ -37,8 +37,7 @@ export async function POST(req: Request) {
   if (!apiKey) {
     return NextResponse.json(
       {
-        error:
-          "Sarvam Content Studio voiceover requires SARVAM_API_KEY in .env.local or Vercel environment variables.",
+        error: "Content Studio voiceover is currently unavailable.",
         code: "NOT_CONFIGURED",
       },
       { status: 503 }

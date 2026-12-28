@@ -124,7 +124,7 @@ export async function readSafeSarvamError(res: Response): Promise<string> {
     // Fall back to generic status error below.
   }
   if (res.status === 401 || res.status === 403) {
-    return "Sarvam API authentication failed. Please check SARVAM_API_KEY in .env.local.";
+    return "Voice service authentication failed. Please try again later.";
   }
   if (res.status === 429) {
     return "Sarvam API rate limit reached. Please wait a moment and try again.";

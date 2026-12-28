@@ -74,8 +74,7 @@ export async function POST(req: Request) {
   if (!apiKey) {
     return NextResponse.json(
       {
-        error:
-          "Sarvam 105B Brain is not configured. Add SARVAM_API_KEY in .env.local to enable live AI extraction and reasoning.",
+        error: "Sarvam 105B Brain is currently unavailable.",
         code: "NOT_CONFIGURED",
       },
       { status: 503 }

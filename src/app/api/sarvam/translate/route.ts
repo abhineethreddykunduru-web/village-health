@@ -25,8 +25,7 @@ export async function POST(req: Request) {
   if (!apiKey) {
     return NextResponse.json(
       {
-        error:
-          "Sarvam Translate is not configured. Add SARVAM_API_KEY in .env.local to enable live translation.",
+        error: "Translation is currently unavailable.",
         code: "NOT_CONFIGURED",
       },
       { status: 503 }

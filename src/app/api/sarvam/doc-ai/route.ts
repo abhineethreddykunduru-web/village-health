@@ -18,8 +18,7 @@ export async function POST(req: Request) {
   if (!apiKey) {
     return NextResponse.json(
       {
-        error:
-          "Sarvam Document AI is not configured. Add SARVAM_API_KEY in .env.local to scan real register photos.",
+        error: "Document AI is currently unavailable.",
         code: "NOT_CONFIGURED",
       },
       { status: 503 }

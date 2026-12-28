@@ -367,7 +367,7 @@ export const UI_TEXT: Record<LanguageName, UiStrings> = {
     phone: {
       title: "Missed Call Phone Agent",
       tagline: "No app, no internet, no reading.",
-      demoBadge: "DEMO CALL",
+      demoBadge: "SIMULATED DEMO CALL",
       steps: [
         "Missed Call",
         "Callback Ringing",
@@ -379,7 +379,7 @@ export const UI_TEXT: Record<LanguageName, UiStrings> = {
         "Tap once to simulate a villager giving a missed call to +91 1800-XXX-XXXX.",
       giveMissedCall: "Give Missed Call",
       noNumberNote: "No phone number required · Demo callback on this screen",
-      missedBadge: "DEMO CALL · MISSED CALL LOGGED",
+      missedBadge: "SIMULATED · MISSED CALL LOGGED",
       ringingTitle: "Callback Ringing…",
       ringingSub: "Village Health calling back (+91 1800-XXX-XXXX)",
       answerCall: "Answer Call",
@@ -399,7 +399,7 @@ export const UI_TEXT: Record<LanguageName, UiStrings> = {
       newDemoCall: "New Demo Call",
       transcriptTitle: "Call transcript",
       demoNotice:
-        "Demo Call only. Safety: no medicine name, no dose, no cure promise; chest pain / breathing trouble triggers 108.",
+        "Simulated demo only — no real phone call is placed. Safety: no medicine name, no dose, no cure promise; chest pain / breathing trouble triggers 108.",
       pressPrefix: "Press",
       listen: "Listen",
     },
@@ -584,7 +584,7 @@ export const UI_TEXT: Record<LanguageName, UiStrings> = {
     phone: {
       title: "మిస్డ్ కాల్ ఫోన్ ఏజెంట్",
       tagline: "యాప్ లేదు, ఇంటర్నెట్ లేదు, చదవడం అవసరం లేదు.",
-      demoBadge: "డెమో కాల్",
+      demoBadge: "సిమ్యులేటెడ్ డెమో కాల్",
       steps: ["మిస్డ్ కాల్", "కాల్ బ్యాక్ రింగ్", "1–7 నొక్కండి", "మాట్లాడండి", "ASHA జాబితా"],
       introText: "+91 1800-XXX-XXXX కు ఉచిత మిస్డ్ కాల్ డెమో చూడటానికి ఒక్కసారి నొక్కండి.",
       giveMissedCall: "మిస్డ్ కాల్ ఇవ్వండి",
@@ -792,7 +792,7 @@ export const UI_TEXT: Record<LanguageName, UiStrings> = {
     phone: {
       title: "मिस्ड कॉल फोन एजेंट",
       tagline: "कोई ऐप नहीं, इंटरनेट नहीं, पढ़ना जरूरी नहीं।",
-      demoBadge: "डेमो कॉल",
+      demoBadge: "सिम्युलेटेड डेमो कॉल",
       steps: ["मिस्ड कॉल", "कॉल बैक घंटी", "1–7 दबाएं", "रिपोर्ट बोलें", "ASHA सूची"],
       introText: "+91 1800-XXX-XXXX पर मुफ्त मिस्ड कॉल डेमो के लिए एक बार टैप करें।",
       giveMissedCall: "मिस्ड कॉल दें",
@@ -1000,7 +1000,7 @@ export const UI_TEXT: Record<LanguageName, UiStrings> = {
     phone: {
       title: "मिस्ड कॉल फोन एजंट",
       tagline: "अॅप नाही, इंटरनेट नाही, वाचण्याची गरज नाही.",
-      demoBadge: "डेमो कॉल",
+      demoBadge: "सिम्युलेटेड डेमो कॉल",
       steps: ["मिस्ड कॉल", "कॉल बॅक रिंग", "1–7 दाबा", "माहिती बोला", "ASHA यादी"],
       introText: "+91 1800-XXX-XXXX वर मोफत मिस्ड कॉल डेमोसाठी एकदा दाबा.",
       giveMissedCall: "मिस्ड कॉल द्या",
@@ -1208,7 +1208,7 @@ export const UI_TEXT: Record<LanguageName, UiStrings> = {
     phone: {
       title: "மிஸ்டு கால் போன் முகவர்",
       tagline: "செயலி இல்லை, இணையம் இல்லை, படிக்கத் தேவையில்லை.",
-      demoBadge: "மாதிரி அழைப்பு",
+      demoBadge: "மாதிரி சிமுலேட் அழைப்பு",
       steps: ["மிஸ்டு கால்", "திரும்ப அழைப்பு", "1–7 அழுத்து", "புகார் பேசு", "ASHA பட்டியல்"],
       introText: "+91 1800-XXX-XXXX-க்கு இலவச மிஸ்டு கால் மாதிரிக்காக ஒருமுறை தட்டவும்.",
       giveMissedCall: "மிஸ்டு கால் கொடு",
@@ -1416,7 +1416,7 @@ export const UI_TEXT: Record<LanguageName, UiStrings> = {
     phone: {
       title: "ಮಿಸ್ಡ್ ಕಾಲ್ ಫೋನ್ ಏಜೆಂಟ್",
       tagline: "ಆಪ್ ಇಲ್ಲ, ಇಂಟರ್ನೆಟ್ ಇಲ್ಲ, ಓದುವ ಅಗತ್ಯವಿಲ್ಲ.",
-      demoBadge: "ಡೆಮೊ ಕಾಲ್",
+      demoBadge: "ಮಾದರಿ ಸಿಮ್ಯುಲೇಟೆಡ್ ಕರೆ",
       steps: ["ಮಿಸ್ಡ್ ಕಾಲ್", "ಕಾಲ್ ಬ್ಯಾಕ್ ರಿಂಗ್", "1–7 ಒತ್ತಿ", "ವರದಿ ಮಾತನಾಡಿ", "ASHA ಪಟ್ಟಿ"],
       introText: "+91 1800-XXX-XXXX ಗೆ ಉಚಿತ ಮಿಸ್ಡ್ ಕಾಲ್ ಡೆಮೊಗಾಗಿ ಒಮ್ಮೆ ಒತ್ತಿ.",
       giveMissedCall: "ಮಿಸ್ಡ್ ಕಾಲ್ ನೀಡಿ",
@@ -1624,7 +1624,7 @@ export const UI_TEXT: Record<LanguageName, UiStrings> = {
     phone: {
       title: "മിസ്ഡ് കോൾ ഫോൺ ഏജന്റ്",
       tagline: "ആപ്പ് ഇല്ല, ഇന്റർനെറ്റ് ഇല്ല, വായിക്കേണ്ടതില്ല.",
-      demoBadge: "ഡെമോ കോൾ",
+      demoBadge: "സിമുലേറ്റഡ് ഡെമോ കോൾ",
       steps: ["മിസ്ഡ് കോൾ", "കോൾ ബാക്ക് റിംഗ്", "1–7 അമർത്തുക", "റിപ്പോർട്ട് പറയുക", "ASHA പട്ടിക"],
       introText: "+91 1800-XXX-XXXX-ലേക്ക് സൗജന്യ മിസ്ഡ് കോൾ ഡെമോയ്ക്കായി ഒരിക്കൽ അമർത്തുക.",
       giveMissedCall: "മിസ്ഡ് കോൾ നൽകുക",
