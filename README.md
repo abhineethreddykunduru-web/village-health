@@ -1,6 +1,6 @@
 # Village Health
 
-**Live Demo:** _Add your Vercel deployment URL here (e.g. `https://<your-app>.vercel.app`)_ · [Deploy on Vercel](https://vercel.com/new/clone?repository-url=https://github.com/abhineethreddykunduru-web/village-health) · [Original Prototype (`index.html`)](./index.html)
+**Live Demo:** [https://village-health-nine.vercel.app/](https://village-health-nine.vercel.app/) · [Deploy on Vercel](https://vercel.com/new/clone?repository-url=https://github.com/abhineethreddykunduru-web/village-health) · [Original Prototype (`index.html`)](./index.html)
 
 Voice-first disease early-alert web app for rural communities and ASHA workers in **7 Indian languages**, built with **Next.js (App Router)**, **Tailwind CSS**, and **Sarvam AI** server-side API routes.
 
