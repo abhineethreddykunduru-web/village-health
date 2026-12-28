@@ -21,9 +21,7 @@ export function FirstAidTab({ lang, sarvamLive, onToast }: FirstAidTabProps) {
 
   async function handleListen() {
     if (!sarvamLive) {
-      onToast(
-        "Demo Voice Mode: add SARVAM_API_KEY in .env.local for spoken first aid steps."
-      );
+      onToast("Demo voice mode: spoken first aid unavailable.");
       return;
     }
     setSpeaking(true);

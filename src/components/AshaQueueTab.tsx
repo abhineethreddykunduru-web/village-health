@@ -237,7 +237,7 @@ export function AshaQueueTab({
 
   async function handleSpeakNote(note: AshaNote) {
     if (!sarvamLive) {
-      onToast("Demo Voice Mode: add SARVAM_API_KEY in .env.local for TTS playback.");
+      onToast("Demo voice mode: voice playback unavailable.");
       return;
     }
     setSpeakingNoteId(note.id);

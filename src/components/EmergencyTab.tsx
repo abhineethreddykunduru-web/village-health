@@ -36,9 +36,7 @@ export function EmergencyTab({
       const textToSpeak = customText?.trim() || EMERGENCY_REPLIES[targetLang];
 
       if (!sarvamLive) {
-        onToast(
-          "Demo Voice Mode: add SARVAM_API_KEY in .env.local for spoken 108 guidance."
-        );
+        onToast("Demo voice mode: spoken 108 guidance unavailable.");
         return;
       }
       setSpeaking(true);

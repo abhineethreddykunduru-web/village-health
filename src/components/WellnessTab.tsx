@@ -21,9 +21,7 @@ export function WellnessTab({ lang, sarvamLive, onToast }: WellnessTabProps) {
 
   async function handleListen() {
     if (!sarvamLive) {
-      onToast(
-        "Demo Voice Mode: add SARVAM_API_KEY in .env.local for spoken wellness tips."
-      );
+      onToast("Demo voice mode: spoken wellness tips unavailable.");
       return;
     }
     setSpeaking(true);

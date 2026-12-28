@@ -510,12 +510,28 @@ export function ReportTab({
     }
   }
 
+  function clearPreviousAnswer() {
+    setPending(null);
+    setReadbackText("");
+    setReadbackTranslation(null);
+    setBrainReasoning(null);
+    setFollowUpQuestion(null);
+    setTranslatedText(null);
+    setBrainWhy(null);
+    setWhyTranslation(null);
+  }
+
   function runSample(idx: number) {
     primeMobileAudio();
+    clearPreviousAnswer();
     const sample = LANGUAGE_CONFIG[lang].samples[idx % 3];
     setText(sample);
-    setTranslatedText(null);
     setSourceLang(LANGUAGE_CONFIG[lang].code);
+    if (isEmergencyMessage(sample)) {
+      const emLang = detectLanguageFromText(sample) ?? lang;
+      onEmergencyDetected(EMERGENCY_REPLIES[emLang], emLang);
+      return;
+    }
     const input = applyParsedFields(sample, undefined, null, "voice");
     void openReadback(input, { autoSpeak: true });
   }
@@ -525,9 +541,14 @@ export function ReportTab({
     channel: "register" | "phone"
   ) {
     primeMobileAudio();
+    clearPreviousAnswer();
     setText(raw);
-    setTranslatedText(null);
     setSourceLang("en-IN");
+    if (isEmergencyMessage(raw)) {
+      const emLang = detectLanguageFromText(raw) ?? lang;
+      onEmergencyDetected(EMERGENCY_REPLIES[emLang], emLang);
+      return;
+    }
     const result = await extractWithSarvamBrain(raw, raw, channel);
     await openReadback(result.input, {
       intent: result.intent,
@@ -579,6 +600,15 @@ export function ReportTab({
       setSourceLang(detectedCode);
       onLanguageDetected?.(spokenLang);
 
+      // Instant emergency escalation — do not wait for Mayura/105B round-trips
+      if (isEmergencyMessage(transcript)) {
+        const emReply = EMERGENCY_REPLIES[spokenLang];
+        clearPreviousAnswer();
+        onEmergencyDetected(emReply, spokenLang);
+        onToast(`Emergency detected (${spokenLang}) — call 108 now.`);
+        return;
+      }
+
       let englishVersion: string | undefined;
       if (detectedCode !== "en-IN") {
         setVoiceBusy("Translating with Sarvam Mayura…");
@@ -619,9 +649,7 @@ export function ReportTab({
       );
     } catch (err) {
       if (err instanceof SarvamClientError && err.code === "NOT_CONFIGURED") {
-        onToast(
-          "Demo Voice Mode: add SARVAM_API_KEY in .env.local for live voice. Using sample report instead."
-        );
+        onToast("Demo voice mode active. Using sample report.");
         runSample(sampleIdx);
         setSampleState({ lang, idx: sampleIdx + 1 });
       } else {
@@ -644,6 +672,9 @@ export function ReportTab({
       mediaRecorderRef.current?.stop();
       return;
     }
+
+    // Clear previous reply immediately so old answers never stay on screen
+    clearPreviousAnswer();
 
     if (!sarvamLive) {
       setVoiceBusy("Simulating voice report…");
@@ -724,8 +755,16 @@ export function ReportTab({
 
   async function handleUnderstand() {
     primeMobileAudio();
+    clearPreviousAnswer();
     let englishVersion = translatedText ?? undefined;
     const raw = text.trim();
+
+    if (raw && isEmergencyMessage(raw)) {
+      const emLang = detectLanguageFromText(raw) ?? lang;
+      if (emLang !== lang) onLanguageDetected?.(emLang);
+      onEmergencyDetected(EMERGENCY_REPLIES[emLang], emLang);
+      return;
+    }
 
     if (raw && sarvamLive && LANGUAGE_CONFIG[lang].code !== "en-IN" && !englishVersion) {
       setVoiceBusy("Translating report text…");
@@ -776,9 +815,7 @@ export function ReportTab({
   async function handleExplainWithBrain() {
     if (!whyState) return;
     if (!sarvamLive) {
-      onToast(
-        "Demo mode: add SARVAM_API_KEY in .env.local to generate Sarvam 105B explanations."
-      );
+      onToast("Demo mode: AI explanation unavailable right now.");
       return;
     }
     const latest = reports[reports.length - 1];
@@ -809,9 +846,7 @@ export function ReportTab({
   async function handleTranslateWhy() {
     if (!whyState) return;
     if (!sarvamLive) {
-      onToast(
-        "Demo Voice Mode: add SARVAM_API_KEY in .env.local for Mayura translation."
-      );
+      onToast("Demo mode: translation unavailable right now.");
       return;
     }
     const targetCode = LANGUAGE_CONFIG[lang].code;
@@ -837,9 +872,7 @@ export function ReportTab({
     alreadyTranslated?: string | null
   ) {
     if (!sarvamLive) {
-      onToast(
-        "Demo Voice Mode: add SARVAM_API_KEY in .env.local for Bulbul spoken read-back."
-      );
+      onToast("Demo mode: voice playback unavailable right now.");
       return;
     }
     setSpeakingId(id);
@@ -909,6 +942,32 @@ export function ReportTab({
 
   const meta = LANGUAGE_CONFIG[lang];
   const t = UI_TEXT[lang];
+
+  // Live fever/report signal preview right before saving
+  const previewTriage = pending
+    ? (() => {
+        const temp: HealthReport = {
+          ...pending,
+          id: "preview",
+          tier: "Log",
+          status: "Recorded",
+          createdAt: "",
+          whyFactors: [],
+          whySummary: "",
+          whyGuidance: "",
+        };
+        return evaluateTier(pending, aggregateVillage(pending.village, [...reports, temp]));
+      })()
+    : null;
+  const displayedTier: Tier = previewTriage ? previewTriage.tier : activeTier;
+  const displayedWhy = previewTriage
+    ? {
+        tier: previewTriage.tier,
+        factors: previewTriage.factors,
+        summary: previewTriage.summary,
+        guidance: previewTriage.guidance,
+      }
+    : whyState;
 
   return (
     <div className="grid gap-4 lg:grid-cols-[1.06fr_0.94fr]">
@@ -1274,7 +1333,7 @@ export function ReportTab({
         </h2>
         <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
           {TIER_ITEMS.map((item) => {
-            const isActive = item.tier === activeTier;
+            const isActive = item.tier === displayedTier;
             return (
               <div
                 key={item.tier}
@@ -1344,23 +1403,25 @@ export function ReportTab({
         </div>
 
         <div className="mt-2 rounded-2xl border border-dashed border-[#D6A656] bg-[#FCF7EA] p-4 text-sm leading-relaxed">
-          {whyState ? (
+          {displayedWhy ? (
             <>
-              <div className="font-black" style={{ color: tierColor(whyState.tier) === "#34d399" ? "#165A38" : tierColor(whyState.tier) === "#fde047" ? "#9A5B08" : "#B42318" }}>
-                {t.tiers[whyState.tier].label}
+              <div className="font-black" style={{ color: tierColor(displayedWhy.tier) === "#34d399" ? "#165A38" : tierColor(displayedWhy.tier) === "#fde047" ? "#9A5B08" : "#B42318" }}>
+                {t.tiers[displayedWhy.tier].label}
               </div>
               <p className="mb-0 mt-1 text-[#131F17]">
-                {whyTranslated ?? `${whyState.summary} ${whyState.guidance}`}
+                {previewTriage
+                  ? `${displayedWhy.summary} ${displayedWhy.guidance}`
+                  : (whyTranslated ?? `${displayedWhy.summary} ${displayedWhy.guidance}`)}
               </p>
-              {brainWhyText && (
+              {!previewTriage && brainWhyText && (
                 <p className="mb-0 mt-2 rounded-xl border border-[#B4D1BD] bg-[#E6F1E9] px-3 py-2 text-xs text-[#131F17]">
                   <strong className="text-[#165A38]">{t.report.brainTitle}: </strong>
                   {brainWhyText}
                 </p>
               )}
-              {whyState.factors.length > 0 && (
+              {displayedWhy.factors.length > 0 && (
                 <div className="mt-2.5 flex flex-wrap gap-1.5">
-                  {whyState.factors.map((f) => (
+                  {displayedWhy.factors.map((f) => (
                     <span
                       key={f}
                       className="rounded-full border border-[#E0B973] bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#8A4F07]"

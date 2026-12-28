@@ -59,9 +59,7 @@ export function RegisterScanPanel({
     setOcrText(null);
 
     if (!sarvamLive) {
-      await runDemoScan(
-        "Demo mode (add SARVAM_API_KEY in .env.local for live Document AI)."
-      );
+      await runDemoScan("Demo mode:");
       return;
     }
 

@@ -310,13 +310,18 @@ export function getPersonalCareReply(
   text: string,
   lang: LanguageName
 ): string {
-  if (/\b(burn|scald|fire)\b|కాలిన|కాలి|जलन|जल गया|भाज|தீக்காயம்|ಸುಟ್ಟ|പൊള്ളൽ/i.test(text)) {
+  // Check knee/joint BEFORE burn so Telugu "మోకాలి" (knee) never matches bare "కాలి".
+  if (isKneeOrJointMessage(text)) return KNEE_CARE_REPLIES[lang];
+  if (
+    /\b(burn|scald|fire)\b|కాలిన|కాలిపో|కాల్చి|అగ్ని\s*గాయం|మంట\s*గాయం|जलन|जल गया|भाज|தீக்காயம்|ಸುಟ್ಟ|പൊള്ളൽ/i.test(
+      text
+    )
+  ) {
     return BURN_CARE_REPLIES[lang];
   }
   if (/\b(cut|bleed|wound|sprain|fall|injury|bruise)\b|గాయం|దెబ్బ|రక్తం|చోట్|चोट|घाव|खून|दुखापत|ஜखम|காயம்|ಗಾಯ|പരിക്ക്/i.test(text)) {
     return INJURY_CARE_REPLIES[lang];
   }
-  if (isKneeOrJointMessage(text)) return KNEE_CARE_REPLIES[lang];
   if (
     /\b(diarrh|loose motion|vomit|stomach|dehydrat)\b|విరేచన|వాంతు|కడుపు|दस्त|उल्टी|पेट|जुलाब|उलट|पोट|வயிற்றுப்போக்கு|வாந்தி|வயிறு|ಭೇದಿ|ವಾಂತಿ|ಹೊಟ್ಟೆ|വയറിളക്കം|ഛർദ്ദി|വയറ്/i.test(
       text

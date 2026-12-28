@@ -16,7 +16,8 @@ function isElevated(tier: Tier): boolean {
   return tier === "Watch" || tier === "Verify" || tier === "Alert";
 }
 
-function atlasTierColor(tier: Tier): string {
+function atlasTierColor(tier: Tier, people = 1): string {
+  if (people <= 0) return "#7C847E";
   if (tier === "Alert") return "#B42318";
   if (tier === "Verify") return "#C2600A";
   if (tier === "Watch") return "#A87408";
@@ -296,7 +297,7 @@ export function VillageMapTab({ lang, reports }: VillageMapTabProps) {
               const stat = villageStats.get(village.name)!;
               const isSelected = selected === village.name;
               const radius = 14 + Math.min(stat.people, 9);
-              const color = atlasTierColor(stat.tier);
+              const color = atlasTierColor(stat.tier, stat.people);
               const pillWidth = Math.max(82, village.name.length * 8.2 + 18);
 
               return (
@@ -398,9 +399,16 @@ export function VillageMapTab({ lang, reports }: VillageMapTabProps) {
               </div>
               <span
                 className="shrink-0 rounded-full px-2.5 py-1 text-[11px] font-black text-white"
-                style={{ backgroundColor: atlasTierColor(selectedStat.tier) }}
+                style={{
+                  backgroundColor: atlasTierColor(
+                    selectedStat.tier,
+                    selectedStat.people
+                  ),
+                }}
               >
-                {t.tiers[selectedStat.tier].label}
+                {selectedStat.people <= 0
+                  ? t.map.noneYet
+                  : t.tiers[selectedStat.tier].label}
               </span>
             </div>
 
@@ -472,6 +480,13 @@ export function VillageMapTab({ lang, reports }: VillageMapTabProps) {
           </div>
 
           <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[#38463A]">
+            <span className="inline-flex items-center gap-1 font-bold">
+              <span
+                className="inline-block h-2.5 w-2.5 rounded-full"
+                style={{ backgroundColor: "#7C847E" }}
+              />
+              {t.map.noneYet}
+            </span>
             {(["Log", "Watch", "Verify", "Alert"] as const).map((tier) => (
               <span
                 key={tier}
@@ -479,7 +494,7 @@ export function VillageMapTab({ lang, reports }: VillageMapTabProps) {
               >
                 <span
                   className="inline-block h-2.5 w-2.5 rounded-full"
-                  style={{ backgroundColor: atlasTierColor(tier) }}
+                  style={{ backgroundColor: atlasTierColor(tier, 1) }}
                 />
                 {t.tiers[tier].label}
               </span>
@@ -515,9 +530,11 @@ export function VillageMapTab({ lang, reports }: VillageMapTabProps) {
                     className="inline-block h-3 w-3 shrink-0 rounded-full"
                     style={{
                       backgroundColor:
-                        stat.tier === "Log"
-                          ? atlasTierColor("Log")
-                          : tierColor(stat.tier),
+                        stat.people <= 0
+                          ? "#7C847E"
+                          : stat.tier === "Log"
+                            ? atlasTierColor("Log", 1)
+                            : tierColor(stat.tier),
                     }}
                   />
                   <span className="truncate">{village.name}</span>
@@ -528,9 +545,11 @@ export function VillageMapTab({ lang, reports }: VillageMapTabProps) {
               </span>
               <span
                 className="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-black text-white"
-                style={{ backgroundColor: atlasTierColor(stat.tier) }}
+                style={{
+                  backgroundColor: atlasTierColor(stat.tier, stat.people),
+                }}
               >
-                {t.tiers[stat.tier].label}
+                {stat.people <= 0 ? t.map.noneYet : t.tiers[stat.tier].label}
               </span>
             </button>
           );

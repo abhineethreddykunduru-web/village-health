@@ -243,7 +243,7 @@ export const UI_TEXT: Record<LanguageName, UiStrings> = {
       micSubLive:
         "Live Sarvam pipeline: Saaras STT → Mayura Translate → Sarvam 105B Brain → Bulbul TTS.",
       micSubDemo:
-        "Simulated demo mode (add SARVAM_API_KEY in .env.local for live voice). Tap mic for a sample report, or type below.",
+        "Demo voice mode. Tap mic for a sample report, or type below.",
       sample: "Sample",
       transcriptLabel: "Voice transcript / type report",
       transcriptPlaceholder:
