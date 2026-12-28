@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Salad, Volume2 } from "lucide-react";
 import { LANGUAGE_CONFIG } from "@/lib/data";
-import { WELLNESS_ITEMS_BY_LANG } from "@/lib/language-replies";
+import { localizeMsg, WELLNESS_ITEMS_BY_LANG } from "@/lib/language-replies";
 import { UI_TEXT } from "@/lib/ui-i18n";
 import type { LanguageName } from "@/lib/types";
 import { playBase64Audio, synthesizeSpeech } from "@/lib/voice-client";
@@ -21,7 +21,13 @@ export function WellnessTab({ lang, sarvamLive, onToast }: WellnessTabProps) {
 
   async function handleListen() {
     if (!sarvamLive) {
-      onToast("Demo voice mode: spoken wellness tips unavailable.");
+      onToast(
+        localizeMsg(
+          lang,
+          "Demo voice mode: spoken wellness tips unavailable.",
+          "డెమో వాయిస్ మోడ్‌లో ఆరోగ్య సూచనల ఆడియో లేదు."
+        )
+      );
       return;
     }
     setSpeaking(true);

@@ -23,6 +23,7 @@ import {
   subscribeReports,
   writeStoredReports,
 } from "@/lib/report-store";
+import { localizeMsg } from "@/lib/language-replies";
 import { aggregateVillage } from "@/lib/triage";
 import { UI_TEXT } from "@/lib/ui-i18n";
 import type {
@@ -129,12 +130,22 @@ export function VillageHealthApp({
       summary: report.whySummary,
       guidance: report.whyGuidance,
     });
-    showToast(`Saved. Signal level: ${report.tier}.`);
+    showToast(
+      localizeMsg(
+        lang,
+        `Saved. Signal level: ${report.tier}.`,
+        `సేవ్ చేయబడింది. స్థాయి: ${t.tiers[report.tier].label}.`
+      )
+    );
   }
 
   function handleDuplicateFound() {
     showToast(
-      "Duplicate report detected — count not increased. People, houses, and reporters are counted separately."
+      localizeMsg(
+        lang,
+        "Duplicate report detected — count not increased. People, houses, and reporters are counted separately.",
+        "ఇదే నివేదిక మళ్లీ వచ్చింది — సంఖ్య పెంచలేదు. వ్యక్తులు, ఇళ్లు వేర్వేరుగా లెక్కించబడతాయి."
+      )
     );
   }
 
@@ -147,14 +158,39 @@ export function VillageHealthApp({
 
     if (action === "verify") {
       setActiveTier("Alert");
-      showToast("Verified. Officer alert sent with why-flagged reason.");
+      showToast(
+        localizeMsg(
+          lang,
+          "Verified. Officer alert sent with why-flagged reason.",
+          "ధృవీకరించబడింది. కారణంతో అధికారికి సమాచారం పంపబడింది."
+        )
+      );
     } else if (action === "false") {
-      showToast("Closed as false/duplicate. Audit trail kept.");
+      showToast(
+        localizeMsg(
+          lang,
+          "Closed as false/duplicate. Audit trail kept.",
+          "తప్పు నివేదికగా మూసివేయబడింది."
+        )
+      );
     } else if (action === "escalate") {
       setActiveTier("Alert");
-      showToast("Escalated to officer.");
+      showToast(
+        localizeMsg(
+          lang,
+          "Escalated to officer.",
+          "పై అధికారికి పంపబడింది."
+        )
+      );
     } else if (action === "follow") {
-      showToast(`Follow-up recorded: ${outcome ?? "better"}.`);
+      const nextOut = outcome ?? "better";
+      showToast(
+        localizeMsg(
+          lang,
+          `Follow-up recorded: ${nextOut}.`,
+          `తదుపరి పరిశీలన నమోదైంది: ${t.asha.outcomes[nextOut]}.`
+        )
+      );
     }
   }
 
@@ -166,7 +202,13 @@ export function VillageHealthApp({
     writeStoredReports(null);
     setActiveTier("Log");
     setWhyState(null);
-    showToast("Demo data reset to synthetic baseline.");
+    showToast(
+      localizeMsg(
+        lang,
+        "Demo data reset to synthetic baseline.",
+        "నమూనా డేటా మొదటి స్థితికి మార్చబడింది."
+      )
+    );
   }
 
   return (
@@ -249,6 +291,10 @@ export function VillageHealthApp({
             onDuplicateFound={handleDuplicateFound}
             onLanguageDetected={(detected) => {
               setLang(detected);
+            }}
+            onClearSignal={() => {
+              setActiveTier("Log");
+              setWhyState(null);
             }}
             onEmergencyDetected={(spokenText, detectedLang) => {
               const targetLang = detectedLang ?? lang;

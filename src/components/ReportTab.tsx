@@ -27,10 +27,12 @@ import {
   detectLanguageFromText,
   EMERGENCY_REPLIES,
   formatTeluguReadback,
+  formatTeluguWhyText,
   getPersonalCareReply,
   hasEnglishWords,
   isEmergencyMessage,
   isPersonalCareMessage,
+  localizeMsg,
   OPTIONAL_FOLLOW_UPS,
   resolveSpokenLanguage,
 } from "@/lib/language-replies";
@@ -92,6 +94,7 @@ interface ReportTabProps {
     detectedLang?: LanguageName
   ) => void;
   onLanguageDetected?: (detectedLang: LanguageName) => void;
+  onClearSignal?: () => void;
   onGoToQueue?: () => void;
   onResetDemo: () => void;
   onToast: (message: string) => void;
@@ -119,6 +122,7 @@ export function ReportTab({
   onDuplicateFound,
   onEmergencyDetected,
   onLanguageDetected,
+  onClearSignal,
   onGoToQueue,
   onResetDemo,
   onToast,
@@ -156,6 +160,7 @@ export function ReportTab({
   const [voiceBusy, setVoiceBusy] = useState<string | null>(null);
 
   const [pending, setPending] = useState<ReportInput | null>(null);
+  const [pendingIsPersonal, setPendingIsPersonal] = useState(false);
   const [readbackText, setReadbackText] = useState("");
   const [readbackTranslation, setReadbackTranslation] = useState<{
     key: string;
@@ -283,7 +288,9 @@ export function ReportTab({
     const personalCheck = isPersonalCareMessage(combined);
 
     if (sarvamLive && raw.trim()) {
-      setVoiceBusy("Analyzing with Sarvam 105B Brain…");
+      setVoiceBusy(
+        localizeMsg(lang, "Analyzing with Sarvam 105B Brain…", "విశ్లేషిస్తోంది…")
+      );
       try {
         // Send original text so brain always detects/replies in the exact spoken language.
         const brainInput =
@@ -434,7 +441,13 @@ export function ReportTab({
       const tts = await synthesizeSpeech(finalText, targetCode);
       await playBase64Audio(tts.audioBase64, tts.mimeType);
     } catch {
-      onToast("Voice reply ready — tap Listen to play audio.");
+      onToast(
+        localizeMsg(
+          lang,
+          "Voice reply ready — tap Listen to play audio.",
+          "సమాధానం సిద్ధంగా ఉంది — వినండి బటన్ నొక్కండి."
+        )
+      );
     } finally {
       setSpeakingId(null);
     }
@@ -483,6 +496,7 @@ export function ReportTab({
 
     const nextKey = `${effectiveLang}:${readbackContent}`;
     setPending(input);
+    setPendingIsPersonal(isPersonal);
     setReadbackText(readbackContent);
     setReadbackTranslation(null);
 
@@ -512,6 +526,7 @@ export function ReportTab({
 
   function clearPreviousAnswer() {
     setPending(null);
+    setPendingIsPersonal(false);
     setReadbackText("");
     setReadbackTranslation(null);
     setBrainReasoning(null);
@@ -519,6 +534,19 @@ export function ReportTab({
     setTranslatedText(null);
     setBrainWhy(null);
     setWhyTranslation(null);
+    onClearSignal?.();
+  }
+
+  function resetReportForm() {
+    clearPreviousAnswer();
+    setText("");
+    setSourceLang(null);
+    setVillage(VILLAGES[0].name);
+    setSymptom("Fever");
+    setPeople(1);
+    setHouses(1);
+    setContext("None");
+    setSeverity(false);
   }
 
   function runSample(idx: number) {
@@ -575,7 +603,9 @@ export function ReportTab({
     blob: Blob,
     extension: string
   ) {
-    setVoiceBusy("Transcribing with Sarvam Saaras…");
+    setVoiceBusy(
+      localizeMsg(lang, "Transcribing with Sarvam Saaras…", "మీ మాటను వింటోంది…")
+    );
     try {
       // Pass "unknown" so Saaras auto-detects spoken Telugu / Hindi / Marathi / English
       // regardless of which header pill is currently active.
@@ -586,7 +616,13 @@ export function ReportTab({
       );
       const transcript = stt.transcript.trim();
       if (!transcript) {
-        onToast("No speech detected. Please speak closer to the mic or type.");
+        onToast(
+          localizeMsg(
+            lang,
+            "No speech detected. Please speak closer to the mic or type.",
+            "మాట వినిపించలేదు. మైక్‌కు దగ్గరగా మాట్లాడండి లేదా టైప్ చేయండి."
+          )
+        );
         return;
       }
 
@@ -605,13 +641,25 @@ export function ReportTab({
         const emReply = EMERGENCY_REPLIES[spokenLang];
         clearPreviousAnswer();
         onEmergencyDetected(emReply, spokenLang);
-        onToast(`Emergency detected (${spokenLang}) — call 108 now.`);
+        onToast(
+          localizeMsg(
+            spokenLang,
+            `Emergency detected (${spokenLang}) — call 108 now.`,
+            "అత్యవసరం గుర్తించబడింది — వెంటనే 108 కు కాల్ చేయండి."
+          )
+        );
         return;
       }
 
       let englishVersion: string | undefined;
       if (detectedCode !== "en-IN") {
-        setVoiceBusy("Translating with Sarvam Mayura…");
+        setVoiceBusy(
+          localizeMsg(
+            spokenLang,
+            "Translating with Sarvam Mayura…",
+            "అనువదిస్తోంది…"
+          )
+        );
         try {
           const translated = await translateText(
             transcript,
@@ -641,22 +689,36 @@ export function ReportTab({
         autoSpeak: true,
       });
       onToast(
-        result.intent === "personal_question"
-          ? `Basic care answer ready (${result.replyLang}) — speaking reply now.`
-          : result.intent === "emergency"
-            ? `Emergency detected (${result.replyLang}) — speaking 108 guidance.`
-            : `Voice report processed (${result.replyLang}). Speaking read-back.`
+        result.replyLang === "Telugu"
+          ? result.intent === "personal_question"
+            ? "ప్రాథమిక జాగ్రత్త సమాధానం సిద్ధం — వినిపిస్తోంది."
+            : result.intent === "emergency"
+              ? "అత్యవసర 108 సూచన వినిపిస్తోంది."
+              : "మీ నివేదిక సిద్ధమైంది — వినిపిస్తోంది."
+          : result.intent === "personal_question"
+            ? `Basic care answer ready (${result.replyLang}) — speaking reply now.`
+            : result.intent === "emergency"
+              ? `Emergency detected (${result.replyLang}) — speaking 108 guidance.`
+              : `Voice report processed (${result.replyLang}). Speaking read-back.`
       );
     } catch (err) {
       if (err instanceof SarvamClientError && err.code === "NOT_CONFIGURED") {
-        onToast("Demo voice mode active. Using sample report.");
+        onToast(
+          localizeMsg(
+            lang,
+            "Demo voice mode active. Using sample report.",
+            "డెమో వాయిస్ మోడ్‌లో ఉంది. నమూనా నివేదిక చూపిస్తున్నాము."
+          )
+        );
         runSample(sampleIdx);
         setSampleState({ lang, idx: sampleIdx + 1 });
       } else {
         onToast(
-          err instanceof Error
-            ? err.message
-            : "Could not transcribe voice report."
+          lang === "Telugu"
+            ? "వాయిస్ నివేదికను చదవలేకపోయాము. మళ్లీ ప్రయత్నించండి."
+            : err instanceof Error
+              ? err.message
+              : "Could not transcribe voice report."
         );
       }
     } finally {
@@ -677,7 +739,9 @@ export function ReportTab({
     clearPreviousAnswer();
 
     if (!sarvamLive) {
-      setVoiceBusy("Simulating voice report…");
+      setVoiceBusy(
+        localizeMsg(lang, "Simulating voice report…", "నమూనా నివేదిక సిద్ధమవుతోంది…")
+      );
       setTimeout(() => {
         setVoiceBusy(null);
         runSample(sampleIdx);
@@ -692,7 +756,11 @@ export function ReportTab({
       typeof MediaRecorder === "undefined"
     ) {
       onToast(
-        "Microphone recording is not supported in this browser. Use a sample chip or type below."
+        localizeMsg(
+          lang,
+          "Microphone recording is not supported in this browser. Use a sample chip or type below.",
+          "ఈ బ్రౌజర్‌లో మైక్ రికార్డింగ్ అందుబాటులో లేదు. నమూనా బటన్ నొక్కండి లేదా టైప్ చేయండి."
+        )
       );
       return;
     }
@@ -748,7 +816,11 @@ export function ReportTab({
     } catch {
       stopRecordingTracks();
       onToast(
-        "Microphone permission denied. Tap a sample chip or type your report."
+        localizeMsg(
+          lang,
+          "Microphone permission denied. Tap a sample chip or type your report.",
+          "మైక్ అనుమతి ఇవ్వలేదు. నమూనా బటన్ నొక్కండి లేదా టైప్ చేయండి."
+        )
       );
     }
   }
@@ -767,7 +839,9 @@ export function ReportTab({
     }
 
     if (raw && sarvamLive && LANGUAGE_CONFIG[lang].code !== "en-IN" && !englishVersion) {
-      setVoiceBusy("Translating report text…");
+      setVoiceBusy(
+        localizeMsg(lang, "Translating report text…", "నివేదికను అనువదిస్తోంది…")
+      );
       try {
         const res = await translateText(raw, "auto", "en-IN");
         englishVersion = res.translated_text;
@@ -938,27 +1012,33 @@ export function ReportTab({
     };
 
     onSaveReport(finalized);
+    // Clear old fever/report fields and preview immediately after saving
+    resetReportForm();
   }
 
   const meta = LANGUAGE_CONFIG[lang];
   const t = UI_TEXT[lang];
 
-  // Live fever/report signal preview right before saving
-  const previewTriage = pending
-    ? (() => {
-        const temp: HealthReport = {
-          ...pending,
-          id: "preview",
-          tier: "Log",
-          status: "Recorded",
-          createdAt: "",
-          whyFactors: [],
-          whySummary: "",
-          whyGuidance: "",
-        };
-        return evaluateTier(pending, aggregateVillage(pending.village, [...reports, temp]));
-      })()
-    : null;
+  // Live fever/report signal preview only for community reports (never personal questions)
+  const previewTriage =
+    pending && !pendingIsPersonal
+      ? (() => {
+          const temp: HealthReport = {
+            ...pending,
+            id: "preview",
+            tier: "Log",
+            status: "Recorded",
+            createdAt: "",
+            whyFactors: [],
+            whySummary: "",
+            whyGuidance: "",
+          };
+          return evaluateTier(
+            pending,
+            aggregateVillage(pending.village, [...reports, temp])
+          );
+        })()
+      : null;
   const displayedTier: Tier = previewTriage ? previewTriage.tier : activeTier;
   const displayedWhy = previewTriage
     ? {
@@ -1409,9 +1489,25 @@ export function ReportTab({
                 {t.tiers[displayedWhy.tier].label}
               </div>
               <p className="mb-0 mt-1 text-[#131F17]">
-                {previewTriage
-                  ? `${displayedWhy.summary} ${displayedWhy.guidance}`
-                  : (whyTranslated ?? `${displayedWhy.summary} ${displayedWhy.guidance}`)}
+                {lang === "Telugu"
+                  ? formatTeluguWhyText(
+                      displayedWhy.tier,
+                      previewTriage && pending
+                        ? pending.village
+                        : reports[reports.length - 1]?.village ?? village,
+                      previewTriage && pending
+                        ? pending.symptom
+                        : reports[reports.length - 1]?.symptom ?? symptom,
+                      previewTriage && pending
+                        ? pending.people
+                        : reports[reports.length - 1]?.people ?? people,
+                      previewTriage && pending
+                        ? pending.houses
+                        : reports[reports.length - 1]?.houses ?? houses
+                    )
+                  : previewTriage
+                    ? `${displayedWhy.summary} ${displayedWhy.guidance}`
+                    : (whyTranslated ?? `${displayedWhy.summary} ${displayedWhy.guidance}`)}
               </p>
               {!previewTriage && brainWhyText && (
                 <p className="mb-0 mt-2 rounded-xl border border-[#B4D1BD] bg-[#E6F1E9] px-3 py-2 text-xs text-[#131F17]">

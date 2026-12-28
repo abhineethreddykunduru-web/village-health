@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AlertOctagon, BellRing, PhoneCall, Volume2 } from "lucide-react";
 import { LANGUAGE_CONFIG } from "@/lib/data";
-import { EMERGENCY_REPLIES } from "@/lib/language-replies";
+import { EMERGENCY_REPLIES, localizeMsg } from "@/lib/language-replies";
 import { UI_TEXT } from "@/lib/ui-i18n";
 import type { LanguageName } from "@/lib/types";
 import { playBase64Audio, synthesizeSpeech } from "@/lib/voice-client";
@@ -36,7 +36,13 @@ export function EmergencyTab({
       const textToSpeak = customText?.trim() || EMERGENCY_REPLIES[targetLang];
 
       if (!sarvamLive) {
-        onToast("Demo voice mode: spoken 108 guidance unavailable.");
+        onToast(
+          localizeMsg(
+            targetLang,
+            "Demo voice mode: spoken 108 guidance unavailable.",
+            "డెమో వాయిస్ మోడ్‌లో 108 ఆడియో లేదు."
+          )
+        );
         return;
       }
       setSpeaking(true);

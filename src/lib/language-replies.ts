@@ -272,6 +272,40 @@ export function formatTeluguReadback(
   return `నాకు అర్థమైనది: ${v} లో ${people} మందికి ${s}, ${houses} వేర్వేరు ఇళ్లు. ముందుగా ప్రాథమిక జాగ్రత్తగా విశ్రాంతి, శుభ్రమైన నీరు లేదా ఓఆర్ఎస్ నీరు తీసుకోండి, సమస్య పెరిగితే ప్రాథమిక ఆరోగ్య కేంద్రానికి వెళ్లండి. ఇది సరైనదేనా?`;
 }
 
+const TELUGU_TIER_NAME: Record<string, string> = {
+  Log: "నమోదు",
+  Watch: "గమనింపు",
+  Verify: "ధృవీకరణ",
+  Alert: "హెచ్చరిక",
+};
+
+export function formatTeluguWhyText(
+  tier: string,
+  village: string,
+  symptom: string,
+  people: number,
+  houses: number
+): string {
+  const t = TELUGU_TIER_NAME[tier] ?? "నమోదు";
+  const v = TELUGU_VILLAGE_MAP[village] ?? village;
+  const s = TELUGU_SYMPTOM_MAP[symptom] ?? symptom;
+  const guidance =
+    tier === "Log"
+      ? "సాధారణ స్థాయి. కేవలం నమోదు మాత్రమే."
+      : tier === "Watch"
+        ? "పెరుగుతున్న నమూనా. ఆశా కార్యకర్త మళ్లీ పరిశీలిస్తారు."
+        : "అసాధారణ సంకేతం. ఆశా కార్యకర్త వెంటనే ధృవీకరిస్తారు; అత్యవసరమైతే 108 కు కాల్ చేయండి.";
+  return `${t} — ${v} లో ${people} మందికి ${s}, ${houses} వేర్వేరు ఇళ్లు. ${guidance}`;
+}
+
+export function localizeMsg(
+  lang: LanguageName,
+  english: string,
+  telugu: string
+): string {
+  return lang === "Telugu" ? telugu : english;
+}
+
 export const INJURY_CARE_REPLIES: Record<LanguageName, string> = {
   English:
     "First aid: rest the injured area, apply a clean cloth-wrapped ice pack for swelling or press a clean cloth firmly for bleeding. Then visit your nearest PHC to have it checked. Call 108 if bleeding will not stop or pain is severe.",

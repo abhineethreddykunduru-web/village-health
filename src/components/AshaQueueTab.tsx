@@ -14,6 +14,7 @@ import {
 import { LANGUAGE_CONFIG } from "@/lib/data";
 import {
   detectLanguageFromText,
+  localizeMsg,
   resolveSpokenLanguage,
 } from "@/lib/language-replies";
 import { translateReportStatus, translateWhyFactor, UI_TEXT } from "@/lib/ui-i18n";
@@ -117,7 +118,7 @@ export function AshaQueueTab({
       }),
       language: resolvedLang,
     });
-    onToast("ASHA field note saved.");
+    onToast(localizeMsg(lang, "ASHA field note saved.", "ఆశా గమనిక సేవ్ అయింది."));
   }
 
   async function processNoteBlob(reportId: string, blob: Blob, ext: string) {
@@ -233,13 +234,25 @@ export function AshaQueueTab({
         }
       });
     } catch {
-      onToast("Microphone permission denied.");
+      onToast(
+        localizeMsg(
+          lang,
+          "Microphone permission denied.",
+          "మైక్ అనుమతి ఇవ్వలేదు."
+        )
+      );
     }
   }
 
   async function handleSpeakNote(note: AshaNote) {
     if (!sarvamLive) {
-      onToast("Demo voice mode: voice playback unavailable.");
+      onToast(
+        localizeMsg(
+          lang,
+          "Demo voice mode: voice playback unavailable.",
+          "డెమో వాయిస్ మోడ్‌లో ప్లేబ్యాక్ లేదు."
+        )
+      );
       return;
     }
     setSpeakingNoteId(note.id);

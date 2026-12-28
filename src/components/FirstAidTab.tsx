@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Bandage, Volume2 } from "lucide-react";
 import { LANGUAGE_CONFIG } from "@/lib/data";
-import { FIRST_AID_ITEMS_BY_LANG } from "@/lib/language-replies";
+import { FIRST_AID_ITEMS_BY_LANG, localizeMsg } from "@/lib/language-replies";
 import { UI_TEXT } from "@/lib/ui-i18n";
 import type { LanguageName } from "@/lib/types";
 import { playBase64Audio, synthesizeSpeech } from "@/lib/voice-client";
@@ -21,7 +21,13 @@ export function FirstAidTab({ lang, sarvamLive, onToast }: FirstAidTabProps) {
 
   async function handleListen() {
     if (!sarvamLive) {
-      onToast("Demo voice mode: spoken first aid unavailable.");
+      onToast(
+        localizeMsg(
+          lang,
+          "Demo voice mode: spoken first aid unavailable.",
+          "డెమో వాయిస్ మోడ్‌లో ప్రథమ చికిత్స ఆడియో లేదు."
+        )
+      );
       return;
     }
     setSpeaking(true);
