@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Building2, Route, ShieldAlert, Users } from "lucide-react";
-import { MAP_HUB, MAP_LANES } from "@/lib/data";
+import { MAP_HUB, MAP_LANES, VILLAGES } from "@/lib/data";
 import { getStatePreset, STATE_DISTRICT_PRESETS } from "@/lib/states-data";
 import { aggregateVillage, getVillageTier, tierColor } from "@/lib/triage";
 import { translateReportStatus, UI_TEXT } from "@/lib/ui-i18n";
@@ -76,8 +76,17 @@ export function VillageMapTab({
   const selectedVillage =
     activeDistricts.find((v) => v.name === selected) ?? activeDistricts[0];
   const selectedStat = villageStats.get(selectedVillage.name)!;
+  // Map canonical lane endpoints (Telangana slot names) to the currently active state's districts
+  const slotToName = new Map<string, string>();
+  VILLAGES.forEach((v, idx) => {
+    slotToName.set(v.name, activeDistricts[idx]?.name ?? v.name);
+  });
+  const resolveLaneName = (canonical: string) =>
+    slotToName.get(canonical) ?? canonical;
   const connectedLanes = MAP_LANES.filter(
-    (l) => l.from === selectedVillage.name || l.to === selectedVillage.name
+    (l) =>
+      resolveLaneName(l.from) === selectedVillage.name ||
+      resolveLaneName(l.to) === selectedVillage.name
   );
 
   return (
@@ -87,7 +96,9 @@ export function VillageMapTab({
           <h2 className="m-0 text-2xl font-black tracking-[-0.02em] text-[#131F17]">
             {t.map.title}
           </h2>
-          <p className="m-0 mt-0.5 text-sm font-semibold text-[#38463A]">{t.map.subtitle}</p>
+          <p className="m-0 mt-0.5 text-sm font-semibold text-[#38463A]">
+            {activePreset.label} · {t.map.subtitle}
+          </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <select
@@ -200,8 +211,10 @@ export function VillageMapTab({
 
             {/* Road/highway lanes */}
             {MAP_LANES.map((lane) => {
-              const fromStat = villageStats.get(lane.from);
-              const toStat = villageStats.get(lane.to);
+              const fromName = resolveLaneName(lane.from);
+              const toName = resolveLaneName(lane.to);
+              const fromStat = villageStats.get(fromName);
+              const toStat = villageStats.get(toName);
               const riskCorridor = Boolean(
                 fromStat &&
                   toStat &&
@@ -209,7 +222,8 @@ export function VillageMapTab({
                   isElevated(toStat.tier)
               );
               const isConnectedToSelected =
-                lane.from === selected || lane.to === selected;
+                fromName === selectedVillage.name ||
+                toName === selectedVillage.name;
 
               const casingWidth =
                 lane.kind === "nh" ? 7.5 : lane.kind === "sh" ? 5.5 : 3.8;
@@ -498,9 +512,11 @@ export function VillageMapTab({
                 </span>
                 <span className="font-medium text-[#1D4E5F]">
                   {connectedLanes
-                    .map((l) =>
-                      l.from === selectedVillage.name ? l.to : l.from
-                    )
+                    .map((l) => {
+                      const f = resolveLaneName(l.from);
+                      const dest = resolveLaneName(l.to);
+                      return f === selectedVillage.name ? dest : f;
+                    })
                     .join(" · ")}
                 </span>
               </div>

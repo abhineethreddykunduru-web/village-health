@@ -33,8 +33,10 @@ import {
   hasEnglishWords,
   isEmergencyMessage,
   isGreetingMessage,
+  isNegationOrNoIllnessMessage,
   isPersonalCareMessage,
   localizeMsg,
+  NO_ILLNESS_REPLIES,
   OPTIONAL_FOLLOW_UPS,
   resolveSpokenLanguage,
 } from "@/lib/language-replies";
@@ -43,6 +45,7 @@ import {
   aggregateVillage,
   evaluateTier,
   findDuplicateReport,
+  formatPreviewGuidance,
   formatReadbackText,
   isEmergencySymptom,
   parseReportText,
@@ -69,6 +72,7 @@ import {
   playBase64Audio,
   primeMobileAudio,
   SarvamClientError,
+  stopActiveAudio,
   synthesizeSpeech,
   transcribeAudio,
   translateText,
@@ -223,10 +227,23 @@ export function ReportTab({
     const parsedPrimary = parseReportText(raw);
     const parsedExtra = extraEnglish ? parseReportText(extraEnglish) : {};
 
+    // Also match demo districts of the currently selected state (or Telangana sample register)
+    const haystack = `${raw} ${extraEnglish ?? ""}`.toLowerCase();
+    const matchedActiveDistrict = activeDistricts.find((d) =>
+      haystack.includes(d.name.toLowerCase())
+    );
+    const matchedAnyPreset = STATE_DISTRICT_PRESETS.find((preset) =>
+      preset.demoDistricts.some((d) => haystack.includes(d.name.toLowerCase()))
+    );
+    if (!matchedActiveDistrict && matchedAnyPreset && onStateChange) {
+      onStateChange(matchedAnyPreset.id);
+    }
+
     const nextVillage =
       brainFields?.village ??
       parsedExtra.village ??
       parsedPrimary.village ??
+      matchedActiveDistrict?.name ??
       village;
     const nextSymptom =
       brainFields?.symptom ??
@@ -534,6 +551,8 @@ export function ReportTab({
   }
 
   function clearPreviousAnswer() {
+    stopActiveAudio();
+    setSpeakingId(null);
     setPending(null);
     setPendingIsPersonal(false);
     setReadbackText("");
@@ -663,6 +682,29 @@ export function ReportTab({
       }
 
       // Warm greeting reply — no medical advice, no fever preview, no save button
+      if (isNegationOrNoIllnessMessage(transcript)) {
+        const noIllness = NO_ILLNESS_REPLIES[spokenLang];
+        const nextKey = `${spokenLang}:${noIllness}`;
+        clearPreviousAnswer();
+        setPending({
+          village,
+          symptom,
+          people: 1,
+          houses: 1,
+          reporter,
+          context: "None",
+          severity: false,
+          rawTranscript: transcript,
+          sourceLang: detectedCode,
+          sourceChannel: "voice",
+        });
+        setPendingIsPersonal(true);
+        setReadbackText(noIllness);
+        setReadbackTranslation({ key: nextKey, text: noIllness });
+        if (sarvamLive) void autoSpeakReply(noIllness, true, spokenLang);
+        return;
+      }
+
       if (isGreetingMessage(transcript)) {
         const greeting = GREETING_REPLIES[spokenLang];
         const nextKey = `${spokenLang}:${greeting}`;
@@ -873,6 +915,30 @@ export function ReportTab({
       return;
     }
 
+    if (raw && isNegationOrNoIllnessMessage(raw)) {
+      const nLang = detectLanguageFromText(raw) ?? lang;
+      if (nLang !== lang) onLanguageDetected?.(nLang);
+      const noIllness = NO_ILLNESS_REPLIES[nLang];
+      const nextKey = `${nLang}:${noIllness}`;
+      setPending({
+        village,
+        symptom,
+        people: 1,
+        houses: 1,
+        reporter,
+        context: "None",
+        severity: false,
+        rawTranscript: raw,
+        sourceLang: LANGUAGE_CONFIG[nLang].code,
+        sourceChannel: "manual",
+      });
+      setPendingIsPersonal(true);
+      setReadbackText(noIllness);
+      setReadbackTranslation({ key: nextKey, text: noIllness });
+      if (sarvamLive) void autoSpeakReply(noIllness, true, nLang);
+      return;
+    }
+
     if (raw && isGreetingMessage(raw)) {
       const gLang = detectLanguageFromText(raw) ?? lang;
       if (gLang !== lang) onLanguageDetected?.(gLang);
@@ -1040,6 +1106,12 @@ export function ReportTab({
     englishText: string,
     alreadyTranslated?: string | null
   ) {
+    // Tapping while speaking stops playback immediately
+    if (speakingId === id) {
+      stopActiveAudio();
+      setSpeakingId(null);
+      return;
+    }
     if (!sarvamLive) {
       onToast("Demo mode: voice playback unavailable right now.");
       return;
@@ -1140,7 +1212,7 @@ export function ReportTab({
         tier: previewTriage.tier,
         factors: previewTriage.factors,
         summary: previewTriage.summary,
-        guidance: previewTriage.guidance,
+        guidance: formatPreviewGuidance(previewTriage.tier),
       }
     : whyState;
 
@@ -1506,11 +1578,16 @@ export function ReportTab({
                 onClick={() =>
                   void handleSpeak("readback", readbackText, readbackTranslated)
                 }
-                disabled={speakingId === "readback"}
-                className="inline-flex min-h-8 items-center gap-1.5 rounded-full bg-[#1D4E5F] px-3 py-1 text-xs font-bold text-white transition hover:bg-[#163D4B] disabled:opacity-60"
+                className="inline-flex min-h-8 items-center gap-1.5 rounded-full bg-[#1D4E5F] px-3 py-1 text-xs font-bold text-white transition hover:bg-[#163D4B]"
               >
-                <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
-                {speakingId === "readback" ? t.report.speaking : t.report.listen}
+                {speakingId === "readback" ? (
+                  <Square className="h-3 w-3 fill-white" aria-hidden="true" />
+                ) : (
+                  <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
+                )}
+                {speakingId === "readback"
+                  ? localizeMsg(lang, "Stop", "ఆపండి")
+                  : t.report.listen}
               </button>
             </div>
             <p className="mb-0 mt-2 text-base font-semibold leading-relaxed text-[#131F17]">
@@ -1650,7 +1727,8 @@ export function ReportTab({
                         : reports[reports.length - 1]?.people ?? people,
                       previewTriage && pending
                         ? pending.houses
-                        : reports[reports.length - 1]?.houses ?? houses
+                        : reports[reports.length - 1]?.houses ?? houses,
+                      Boolean(previewTriage)
                     )
                   : previewTriage
                     ? `${displayedWhy.summary} ${displayedWhy.guidance}`

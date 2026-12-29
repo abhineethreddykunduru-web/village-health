@@ -358,7 +358,7 @@ export function primeMobileAudio(): void {
   }
 }
 
-function stopActiveAudio() {
+export function stopActiveAudio() {
   if (activeAudio) {
     activeAudio.pause();
     activeAudio.volume = 1;

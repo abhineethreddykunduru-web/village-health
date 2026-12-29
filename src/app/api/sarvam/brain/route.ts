@@ -8,7 +8,9 @@ import {
   hasEnglishWords,
   isEmergencyMessage,
   isGreetingMessage,
+  isNegationOrNoIllnessMessage,
   isPersonalCareMessage,
+  NO_ILLNESS_REPLIES,
   OPTIONAL_FOLLOW_UPS,
 } from "@/lib/language-replies";
 import { checkHealthTextSafety } from "@/lib/safety";
@@ -110,6 +112,26 @@ export async function POST(req: Request) {
       { error: `Input text exceeds the ${MAX_INPUT_CHARS} character limit.` },
       { status: 400 }
     );
+  }
+
+  if (mode === "extract" && isNegationOrNoIllnessMessage(text)) {
+    return NextResponse.json({
+      model: SARVAM_BRAIN_MODEL,
+      mode,
+      intent: "personal_question",
+      detectedLanguage: language,
+      careAnswer: NO_ILLNESS_REPLIES[language],
+      extracted: {
+        village: null,
+        symptom: null,
+        people: null,
+        houses: null,
+        context: null,
+        severity: false,
+      },
+      reasoning: "No illness / negation detected; nothing saved.",
+      followUpQuestion: null,
+    });
   }
 
   // Handle simple greetings directly — warm reply, zero medical advice

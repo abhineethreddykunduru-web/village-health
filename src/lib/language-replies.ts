@@ -286,13 +286,19 @@ export function formatTeluguWhyText(
   village: string,
   symptom: string,
   people: number,
-  houses: number
+  houses: number,
+  isPreview = false
 ): string {
   const t = TELUGU_TIER_NAME[tier] ?? "నమోదు";
   const v = TELUGU_VILLAGE_MAP[village] ?? village;
   const s = TELUGU_SYMPTOM_MAP[symptom] ?? symptom;
-  const guidance =
-    tier === "Log"
+  const guidance = isPreview
+    ? tier === "Log"
+      ? "సేవ్ చేసిన తర్వాత సాధారణ స్థాయిగా నమోదు చేయబడుతుంది."
+      : tier === "Watch"
+        ? "సేవ్ చేసిన తర్వాత గమనింపు స్థాయిగా నమోదు చేయబడుతుంది."
+        : "సేవ్ చేసిన తర్వాత ఆశా ధృవీకరణ పని సృష్టించబడుతుంది; అత్యవసరమైతే 108 కు కాల్ చేయండి."
+    : tier === "Log"
       ? "సాధారణ స్థాయి. కేవలం నమోదు మాత్రమే."
       : tier === "Watch"
         ? "పెరుగుతున్న నమూనా. ఆశా కార్యకర్త మళ్లీ పరిశీలిస్తారు."
@@ -427,6 +433,36 @@ export function isGreetingMessage(text: string): boolean {
     return false;
   }
   return /^(?:hi|hello|hey|namaste|namaskaram|vanakkam|good\s+(?:morning|afternoon|evening)|how\s+are\s+you|thanks?|thank\s+you|bye|ok|okay|నమస్కారం|నమస్తే|హలో|హాయ్|ఎలా\s+ఉన్నారు|బాగున్నారా|ధన్యవాదాలు|नमस्ते|नमस्कार|हैलो|हेलो|आप\s+कैसे\s+हैं|कैसे\s+हो|धन्यवाद|शुक्रिया|कसे\s+आहात|வணக்கம்|ஹலோ|நன்றி|ನಮಸ್ಕಾರ|ಹಲೋ|ಧನ್ಯವಾದಗಳು|നമസ്കാരം|ഹലോ|നന്ദി)[\s!.,?।]*$/i.test(
+    clean
+  );
+}
+
+export const NO_ILLNESS_REPLIES: Record<LanguageName, string> = {
+  English:
+    "Okay, no illness report saved. Share a symptom or village count anytime you need help.",
+  Telugu:
+    "సరే, ఎలాంటి అనారోగ్య నివేదిక సేవ్ చేయలేదు. అవసరం ఉన్నప్పుడు మీ సమస్య లేదా గ్రామ సంఖ్య చెప్పండి.",
+  Hindi:
+    "ठीक है, कोई बीमारी रिपोर्ट सेव नहीं की गई। ज़रूरत होने पर कभी भी बताएं।",
+  Marathi:
+    "ठीक आहे, कोणतीही आजाराची नोंद जतन केलेली नाही. गरज असल्यास केव्हाही सांगा.",
+  Tamil:
+    "சரி, எந்த நோய் புகாரும் சேமிக்கப்படவில்லை. தேவைப்படும் போது எப்போது வேண்டுமானாலும் சொல்லுங்கள்.",
+  Kannada:
+    "ಸರಿ, ಯಾವುದೇ ಅನಾರೋಗ್ಯ ವರದಿ ಉಳಿಸಿಲ್ಲ. ಅಗತ್ಯವಿದ್ದಾಗ ಯಾವಾಗ ಬೇಕಾದರೂ ತಿಳಿಸಿ.",
+  Malayalam:
+    "ശരി, അസുഖ റിപ്പോർട്ട് ഒന്നും സേവ് ചെയ്തിട്ടില്ല. ആവശ്യമുള്ളപ്പോൾ എപ്പോൾ വേണമെങ്കിലും പറയുക.",
+};
+
+/**
+ * Detects negation / "all fine" / "nobody sick" statements so we never falsely
+ * prompt saving a Fever or illness alert.
+ */
+export function isNegationOrNoIllnessMessage(text: string): boolean {
+  const clean = text.trim();
+  if (!clean) return true;
+  if (isEmergencyMessage(clean)) return false;
+  return /\b(no\s+(?:fever|cough|diarrhoea|diarrhea|vomiting|pain|illness|problem|symptoms?|cases?|sick)|nobody\s+(?:is\s+)?sick|no\s+one\s+(?:is\s+)?sick|nothing\s+(?:wrong|to\s+report)|all\s+(?:fine|good|well)|everyone\s+is\s+(?:fine|well|healthy)|i\s+am\s+fine|zero\s+cases?|none)\b|జ్వరం\s+లేదు|దగ్గు\s+లేదు|నొప్పి\s+లేదు|విరేచనాలు\s+లేవు|సమస్య\s+లేదు|ఎవరూ\s+లేరు|అనారోగ్యం\s+లేదు|అంతా\s+బాగుంది|बुखार\s+नहीं|कोई\s+बीमार\s+नहीं|सब\s+ठीक|ताप\s+नाही|कोणी\s+आजारी\s+नाही|काही\s+नाही|காய்ச்சல்\s+இல்லை|யாரும்\s+நோய்வாய்ப்படவில்லை|ಜ್ವರ\s+ಇಲ್ಲ|ಯಾರೂ\s+ಅನಾರೋಗ್ಯ|പനി\s+ഇല്ല|എല്ലാവരും\s+സുഖം/i.test(
     clean
   );
 }

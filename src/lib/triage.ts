@@ -264,6 +264,16 @@ export function formatReadbackText(input: ReportInput): string {
   return `${input.village}, ${input.people} ${peopleWord(input.people)}, ${input.symptom}, ${input.houses} ${housesWord(input.houses)}. Reporter: ${input.reporter}. Context: ${input.context}.${danger} Is this correct?`;
 }
 
+export function formatPreviewGuidance(tier: Tier): string {
+  if (tier === "Log") {
+    return "Preview only: will be recorded as routine Log when saved.";
+  }
+  if (tier === "Watch") {
+    return "Preview only: will be recorded as Watch when saved.";
+  }
+  return "Preview only: will create an ASHA verification task when saved.";
+}
+
 export function isEmergencySymptom(symptom: Symptom): boolean {
   return EMERGENCY_SYMPTOMS.includes(symptom);
 }

@@ -6,7 +6,7 @@ import { LANGUAGE_CONFIG } from "@/lib/data";
 import { EMERGENCY_REPLIES, localizeMsg } from "@/lib/language-replies";
 import { UI_TEXT } from "@/lib/ui-i18n";
 import type { LanguageName } from "@/lib/types";
-import { playBase64Audio, synthesizeSpeech } from "@/lib/voice-client";
+import { playBase64Audio, stopActiveAudio, synthesizeSpeech } from "@/lib/voice-client";
 
 interface EmergencyTabProps {
   lang: LanguageName;
@@ -78,6 +78,11 @@ export function EmergencyTab({
   }, [autoSpeakTrigger, autoSpeakText, replyLang, activeLang, speakEmergency]);
 
   function handleSpeak() {
+    if (speaking) {
+      stopActiveAudio();
+      setSpeaking(false);
+      return;
+    }
     void speakEmergency(
       activeLang === replyLang ? autoSpeakText : null,
       activeLang
@@ -130,12 +135,11 @@ export function EmergencyTab({
         <button
           type="button"
           onClick={handleSpeak}
-          disabled={speaking}
-          className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[#D6CEBC] bg-white px-5 py-2.5 text-sm font-extrabold text-[#131F17] transition hover:bg-[#EAF3EC] disabled:opacity-60"
+          className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[#D6CEBC] bg-white px-5 py-2.5 text-sm font-extrabold text-[#131F17] transition hover:bg-[#EAF3EC]"
         >
           <Volume2 className="h-4 w-4 text-[#165A38]" aria-hidden="true" />
           {speaking
-            ? t.speaking
+            ? localizeMsg(activeLang, "Stop", "ఆపండి")
             : `${t.listen} (${LANGUAGE_CONFIG[activeLang].nativeLabel})`}
         </button>
       </div>
