@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { Camera, FileText, Loader2, Sparkles, Upload } from "lucide-react";
 import { LANGUAGE_CONFIG, SAMPLE_REGISTER_OCR } from "@/lib/data";
+import { localizeMsg } from "@/lib/language-replies";
 import { UI_TEXT } from "@/lib/ui-i18n";
 import type { LanguageName } from "@/lib/types";
 import {
@@ -29,6 +30,7 @@ export function RegisterScanPanel({
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [fileName, setFileName] = useState<string | null>(null);
   const [statusLabel, setStatusLabel] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [ocrText, setOcrText] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -36,18 +38,40 @@ export function RegisterScanPanel({
 
   async function runDemoScan(label: string) {
     setBusy(true);
-    setStatusLabel("Running demo register scan…");
+    setErrorMsg(null);
+    setStatusLabel(
+      localizeMsg(lang, "Running demo register scan…", "నమూనా రిజిస్టర్ స్కాన్ అవుతోంది…")
+    );
     await new Promise((r) => setTimeout(r, 700));
     setOcrText(SAMPLE_REGISTER_OCR);
     setStatusLabel(null);
     setBusy(false);
-    onToast(`${label} Loaded synthetic ASHA register page.`);
+    onToast(
+      localizeMsg(
+        lang,
+        `${label} Loaded synthetic ASHA register page.`,
+        "నమూనా ఆశా రిజిస్టర్ పేజీ లోడ్ అయింది."
+      )
+    );
     onExtracted(SAMPLE_REGISTER_OCR, "register");
   }
 
   async function handleFileChange(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     if (!file) return;
+
+    setErrorMsg(null);
+    if (file.size === 0) {
+      const msg = localizeMsg(
+        lang,
+        "Selected file is empty. Choose a clear register photo.",
+        "ఎంచుకున్న ఫైల్ ఖాళీగా ఉంది. స్పష్టమైన రిజిస్టర్ ఫోటో ఎంచుకోండి."
+      );
+      setErrorMsg(msg);
+      onToast(msg);
+      event.target.value = "";
+      return;
+    }
 
     setFileName(file.name);
     if (file.type.startsWith("image/")) {
@@ -60,11 +84,18 @@ export function RegisterScanPanel({
 
     if (!sarvamLive) {
       await runDemoScan("Demo mode:");
+      event.target.value = "";
       return;
     }
 
     setBusy(true);
-    setStatusLabel("Uploading register photo to Sarvam Document AI…");
+    setStatusLabel(
+      localizeMsg(
+        lang,
+        "Uploading register photo to Sarvam Document AI…",
+        "రిజిస్టర్ ఫోటో అప్‌లోడ్ అవుతోంది…"
+      )
+    );
     try {
       const { job_id } = await uploadRegisterPhoto(
         file,
@@ -74,12 +105,23 @@ export function RegisterScanPanel({
       let resultText = "";
       for (let attempt = 1; attempt <= MAX_POLL_ATTEMPTS; attempt++) {
         setStatusLabel(
-          `Parsing register page… (check ${attempt}/${MAX_POLL_ATTEMPTS})`
+          localizeMsg(
+            lang,
+            `Parsing register page… (check ${attempt}/${MAX_POLL_ATTEMPTS})`,
+            `రిజిస్టర్ పేజీ చదువుతోంది… (${attempt}/${MAX_POLL_ATTEMPTS})`
+          )
         );
         await new Promise((r) => setTimeout(r, 1800));
         const poll = await pollRegisterJob(job_id);
         if (poll.status === "failed" || poll.status === "rejected") {
-          throw new Error(poll.error ?? "Document AI could not read this photo.");
+          throw new Error(
+            poll.error ??
+              localizeMsg(
+                lang,
+                "Document AI could not read this photo.",
+                "ఈ ఫోటోను చదవలేకపోయాము."
+              )
+          );
         }
         if (
           poll.status === "completed" ||
@@ -92,26 +134,42 @@ export function RegisterScanPanel({
 
       if (!resultText) {
         throw new Error(
-          "Register page is still processing or returned empty text. Try a clearer photo."
+          localizeMsg(
+            lang,
+            "Register page returned empty text. Try a clearer photo.",
+            "రిజిస్టర్ పేజీలో పాఠ్యం కనిపించలేదు. స్పష్టమైన ఫోటో ప్రయత్నించండి."
+          )
         );
       }
 
       setOcrText(resultText);
       setStatusLabel(null);
-      onToast("Register photo parsed with Sarvam Document AI.");
+      onToast(
+        localizeMsg(
+          lang,
+          "Register photo parsed with Sarvam Document AI.",
+          "రిజిస్టర్ ఫోటో విజయవంతంగా చదవబడింది."
+        )
+      );
       onExtracted(resultText, "register");
     } catch (err) {
       setStatusLabel(null);
       if (err instanceof SarvamClientError && err.code === "NOT_CONFIGURED") {
         await runDemoScan("Demo mode:");
       } else {
-        onToast(
+        const msg =
           err instanceof Error
             ? err.message
-            : "Could not scan register photo."
-        );
+            : localizeMsg(
+                lang,
+                "Could not scan register photo.",
+                "రిజిస్టర్ ఫోటోను స్కాన్ చేయలేకపోయాము."
+              );
+        setErrorMsg(msg);
+        onToast(msg);
       }
     } finally {
+      event.target.value = "";
       setBusy(false);
     }
   }
@@ -172,6 +230,15 @@ export function RegisterScanPanel({
         <div className="mt-3 flex items-center gap-2 rounded-xl border border-[#B2CDD6] bg-[#E6F0F3] px-3 py-2 text-xs font-bold text-[#1D4E5F]">
           <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
           {statusLabel}
+        </div>
+      )}
+
+      {errorMsg && (
+        <div
+          role="alert"
+          className="mt-3 rounded-xl border border-[#E0B3AD] bg-[#FDECEC] px-3 py-2 text-xs font-bold text-[#B3261E]"
+        >
+          {errorMsg}
         </div>
       )}
 

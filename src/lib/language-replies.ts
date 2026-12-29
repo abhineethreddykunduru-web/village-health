@@ -432,7 +432,7 @@ export function isGreetingMessage(text: string): boolean {
   if (/fever|cough|diarrh|vomit|rash|pain|headache|జ్వరం|దగ్గు|విరేచన|వాంతు|దద్దుర్|నొప్పి|बुखार|खांसी|दस्त|उल्टी|दर्द|ताप|खोकला|जुलाब|காய்ச்சல்|இருமல்|வலி|ಜ್ವರ|ಕೆಮ್ಮು|ನೋವು|പനി|ചുമ|വേദന/i.test(clean)) {
     return false;
   }
-  return /^(?:hi|hello|hey|namaste|namaskaram|vanakkam|good\s+(?:morning|afternoon|evening)|how\s+are\s+you|thanks?|thank\s+you|bye|ok|okay|నమస్కారం|నమస్తే|హలో|హాయ్|ఎలా\s+ఉన్నారు|బాగున్నారా|ధన్యవాదాలు|नमस्ते|नमस्कार|हैलो|हेलो|आप\s+कैसे\s+हैं|कैसे\s+हो|धन्यवाद|शुक्रिया|कसे\s+आहात|வணக்கம்|ஹலோ|நன்றி|ನಮಸ್ಕಾರ|ಹಲೋ|ಧನ್ಯವಾದಗಳು|നമസ്കാരം|ഹലോ|നന്ദി)[\s!.,?।]*$/i.test(
+  return /^(?:hi(?:\s+there)?|hello(?:\s+(?:there|sir|madam|doctor|asha))?|hey(?:\s+there)?|namaste|namaskaram|vanakkam|good\s+(?:morning|afternoon|evening)|how\s+are\s+you|thanks?|thank\s+you|bye|ok|okay|నమస్కారం(?:\s+అండి)?|నమస్తే(?:\s+అండి)?|హలో(?:\s+అండి)?|హాయ్|ఎలా\s+ఉన్నారు|బాగున్నారా|ధన్యవాదాలు|नमस्ते|नमस्कार|हैलो|हेलो|आप\s+कैसे\s+हैं|कैसे\s+हो|धन्यवाद|शुक्रिया|कसे\s+आहात|வணக்கம்|ஹலோ|நன்றி|ನಮಸ್ಕಾರ|ಹಲೋ|ಧನ್ಯವಾದಗಳು|നമസ്കാരം|ഹലോ|നന്ദി)[\s!.,?।]*$/i.test(
     clean
   );
 }

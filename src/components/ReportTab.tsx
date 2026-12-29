@@ -157,8 +157,8 @@ export function ReportTab({
   const activeDistricts = activePreset.demoDistricts;
   const [village, setVillage] = useState<string>(activeDistricts[0].name);
   const [symptom, setSymptom] = useState<Symptom>("Fever");
-  const [people, setPeople] = useState<number>(3);
-  const [houses, setHouses] = useState<number>(2);
+  const [people, setPeople] = useState<number>(1);
+  const [houses, setHouses] = useState<number>(1);
   const [reporter, setReporter] = useState<ReporterType>("ASHA worker");
   const [context, setContext] = useState<ContextType>("None");
   const [severity, setSeverity] = useState<boolean>(false);
@@ -600,14 +600,69 @@ export function ReportTab({
   ) {
     primeMobileAudio();
     clearPreviousAnswer();
-    setText(raw);
+    const cleaned = raw.trim();
+    if (!cleaned) {
+      onToast(
+        localizeMsg(
+          lang,
+          "No readable text found. Please try again with a clearer photo or voice.",
+          "చదవగల పాఠ్యం కనిపించలేదు. మళ్లీ స్పష్టమైన ఫోటో లేదా వాయిస్ ప్రయత్నించండి."
+        )
+      );
+      return;
+    }
+    setText(cleaned);
     setSourceLang("en-IN");
-    if (isEmergencyMessage(raw)) {
-      const emLang = detectLanguageFromText(raw) ?? lang;
+    if (isEmergencyMessage(cleaned)) {
+      const emLang = detectLanguageFromText(cleaned) ?? lang;
       onEmergencyDetected(EMERGENCY_REPLIES[emLang], emLang);
       return;
     }
-    const result = await extractWithSarvamBrain(raw, raw, channel);
+    if (isNegationOrNoIllnessMessage(cleaned)) {
+      const nLang = detectLanguageFromText(cleaned) ?? lang;
+      const msg = NO_ILLNESS_REPLIES[nLang];
+      const nextKey = `${nLang}:${msg}`;
+      setPending({
+        village,
+        symptom,
+        people: 1,
+        houses: 1,
+        reporter,
+        context: "None",
+        severity: false,
+        rawTranscript: cleaned,
+        sourceLang: LANGUAGE_CONFIG[nLang].code,
+        sourceChannel: channel,
+      });
+      setPendingIsPersonal(true);
+      setReadbackText(msg);
+      setReadbackTranslation({ key: nextKey, text: msg });
+      if (sarvamLive) void autoSpeakReply(msg, true, nLang);
+      return;
+    }
+    if (isGreetingMessage(cleaned)) {
+      const gLang = detectLanguageFromText(cleaned) ?? lang;
+      const msg = GREETING_REPLIES[gLang];
+      const nextKey = `${gLang}:${msg}`;
+      setPending({
+        village,
+        symptom,
+        people: 1,
+        houses: 1,
+        reporter,
+        context: "None",
+        severity: false,
+        rawTranscript: cleaned,
+        sourceLang: LANGUAGE_CONFIG[gLang].code,
+        sourceChannel: channel,
+      });
+      setPendingIsPersonal(true);
+      setReadbackText(msg);
+      setReadbackTranslation({ key: nextKey, text: msg });
+      if (sarvamLive) void autoSpeakReply(msg, true, gLang);
+      return;
+    }
+    const result = await extractWithSarvamBrain(cleaned, cleaned, channel);
     await openReadback(result.input, {
       intent: result.intent,
       careAnswer: result.careAnswer,
