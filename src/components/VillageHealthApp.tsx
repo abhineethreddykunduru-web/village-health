@@ -51,6 +51,7 @@ export function VillageHealthApp({
   initialTab?: TabId;
 } = {}) {
   const [lang, setLang] = useState<LanguageName>("English");
+  const [stateId, setStateId] = useState<string>("telangana");
   const [activeTab, setActiveTab] = useState<TabId>(initialTab);
   const reports = useSyncExternalStore(
     subscribeReports,
@@ -213,7 +214,15 @@ export function VillageHealthApp({
 
   return (
     <div className="min-h-dvh pb-24 md:pb-8">
-      <Header lang={lang} onLangChange={setLang} sarvamLive={sarvamLive} />
+      <Header
+        lang={lang}
+        onLangChange={(next) => {
+          setLang(next);
+          setEmergencyLang(next);
+          setEmergencyText(null);
+        }}
+        sarvamLive={sarvamLive}
+      />
 
       <main className="mx-auto max-w-6xl px-4 pt-4">
         <TabNav
@@ -283,6 +292,8 @@ export function VillageHealthApp({
         {activeTab === "report" && (
           <ReportTab
             lang={lang}
+            stateId={stateId}
+            onStateChange={setStateId}
             sarvamLive={sarvamLive}
             reports={reports}
             activeTier={activeTier}
@@ -310,7 +321,14 @@ export function VillageHealthApp({
           />
         )}
 
-        {activeTab === "map" && <VillageMapTab lang={lang} reports={reports} />}
+        {activeTab === "map" && (
+          <VillageMapTab
+            lang={lang}
+            stateId={stateId}
+            onStateChange={setStateId}
+            reports={reports}
+          />
+        )}
 
         {activeTab === "asha" && (
           <AshaQueueTab

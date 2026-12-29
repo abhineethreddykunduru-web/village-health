@@ -27,7 +27,7 @@ export function EmergencyTab({
 }: EmergencyTabProps) {
   const [speaking, setSpeaking] = useState(false);
   const lastTriggerRef = useRef(0);
-  const activeLang: LanguageName = replyLang ?? lang;
+  const activeLang: LanguageName = lang ?? replyLang ?? "English";
   const t = UI_TEXT[activeLang].emergency;
 
   const speakEmergency = useCallback(
@@ -52,9 +52,13 @@ export function EmergencyTab({
         await playBase64Audio(tts.audioBase64, tts.mimeType);
       } catch (err) {
         onToast(
-          err instanceof Error
-            ? err.message
-            : "Could not play 108 voice guidance."
+          localizeMsg(
+            targetLang,
+            err instanceof Error
+              ? err.message
+              : "Could not play 108 voice guidance.",
+            "108 ఆడియో ప్లే కాలేదు. మళ్లీ ప్రయత్నించండి."
+          )
         );
       } finally {
         setSpeaking(false);
@@ -66,12 +70,18 @@ export function EmergencyTab({
   useEffect(() => {
     if (autoSpeakTrigger > 0 && autoSpeakTrigger !== lastTriggerRef.current) {
       lastTriggerRef.current = autoSpeakTrigger;
-      void speakEmergency(autoSpeakText, replyLang);
+      void speakEmergency(
+        activeLang === replyLang ? autoSpeakText : null,
+        activeLang
+      );
     }
-  }, [autoSpeakTrigger, autoSpeakText, replyLang, speakEmergency]);
+  }, [autoSpeakTrigger, autoSpeakText, replyLang, activeLang, speakEmergency]);
 
   function handleSpeak() {
-    void speakEmergency(autoSpeakText, activeLang);
+    void speakEmergency(
+      activeLang === replyLang ? autoSpeakText : null,
+      activeLang
+    );
   }
 
   return (

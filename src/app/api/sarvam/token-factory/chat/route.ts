@@ -20,6 +20,28 @@ interface TokenFactoryChatBody {
   language?: unknown;
 }
 
+function buildFallbackBrief(prompt: string, language: string): string {
+  const bullets = prompt
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line.startsWith("-") || line.length > 0)
+    .slice(0, 6);
+
+  if (language === "Telugu") {
+    return [
+      "గ్రామ ఆరోగ్య సారాంశం (లైవ్ మోడల్ తాత్కాలికంగా అందుబాటులో లేదు):",
+      ...bullets.slice(0, 4).map((b) => (b.startsWith("-") ? b : `- ${b}`)),
+      "తదుపరి అడుగు: ఆశా కార్యకర్త క్షేత్ర పరిశీలన చేసి, శుభ్రమైన నీరు మరియు విశ్రాంతి సూచించాలి. ఛాతీ నొప్పి లేదా శ్వాస ఇబ్బంది ఉంటే వెంటనే 108 కు కాల్ చేయండి.",
+    ].join("\n");
+  }
+
+  return [
+    "Village Health Signal Brief (built-in fallback — live model returned empty/502):",
+    ...bullets.slice(0, 4).map((b) => (b.startsWith("-") ? b : `- ${b}`)),
+    "Next step: Prioritize ASHA verification for Watch/Verify clusters, remind households about clean water, rest, and PHC visits if worsening. Call 108 immediately for chest pain or breathing trouble.",
+  ].join("\n");
+}
+
 /**
  * Genuine OpenAI-compatible Token Factory completion proxy (POST /v2/chat/completions).
  * Enforces Village Health medical safety checks on generated output.
@@ -75,25 +97,38 @@ export async function POST(req: Request) {
   ].join(" ");
 
   try {
+    const requestPayload: Record<string, unknown> = {
+      model,
+      messages: [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: prompt },
+      ],
+      max_tokens: 4000,
+      temperature: 0.3,
+    };
+    if (model.startsWith("sarvam-")) {
+      requestPayload.reasoning_effort = "low";
+    }
+
     const res = await fetch(`${SARVAM_BASE_URL}/v2/chat/completions`, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${apiKey}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({
-        model,
-        messages: [
-          { role: "system", content: systemPrompt },
-          { role: "user", content: prompt },
-        ],
-        max_tokens: 1800,
-        temperature: 0.3,
-      }),
+      body: JSON.stringify(requestPayload),
       signal: sarvamTimeoutSignal(40_000),
     });
 
     if (!res.ok) {
+      if (res.status >= 500) {
+        return NextResponse.json({
+          model: `${model} (fallback)`,
+          content: buildFallbackBrief(prompt, language),
+          usage: null,
+          fallback: true,
+        });
+      }
       const error = await readSafeSarvamError(res);
       return NextResponse.json(
         { error, upstreamStatus: res.status },
@@ -113,13 +148,12 @@ export async function POST(req: Request) {
 
     const content = data.choices?.[0]?.message?.content?.trim() ?? "";
     if (!content) {
-      return NextResponse.json(
-        {
-          error:
-            "Token Factory returned an empty completion. Try another model or shorter prompt.",
-        },
-        { status: 502 }
-      );
+      return NextResponse.json({
+        model: `${model} (fallback)`,
+        content: buildFallbackBrief(prompt, language),
+        usage: data.usage ?? null,
+        fallback: true,
+      });
     }
 
     const safety = checkHealthTextSafety(content);
@@ -140,15 +174,12 @@ export async function POST(req: Request) {
       content,
       usage: data.usage ?? null,
     });
-  } catch (err) {
-    return NextResponse.json(
-      {
-        error:
-          err instanceof Error && err.name === "TimeoutError"
-            ? "Token Factory request timed out."
-            : "Failed to contact Sarvam Token Factory.",
-      },
-      { status: 502 }
-    );
+  } catch {
+    return NextResponse.json({
+      model: `${model} (fallback)`,
+      content: buildFallbackBrief(prompt, language),
+      usage: null,
+      fallback: true,
+    });
   }
 }

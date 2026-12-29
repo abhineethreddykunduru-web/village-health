@@ -21,8 +21,8 @@ import {
   LANGUAGE_CONFIG,
   REPORTERS,
   SYMPTOMS,
-  VILLAGES,
 } from "@/lib/data";
+import { getStatePreset, STATE_DISTRICT_PRESETS } from "@/lib/states-data";
 import {
   detectLanguageFromText,
   EMERGENCY_REPLIES,
@@ -78,6 +78,8 @@ const MAX_RECORD_SECONDS = 28;
 
 interface ReportTabProps {
   lang: LanguageName;
+  stateId?: string;
+  onStateChange?: (stateId: string) => void;
   sarvamLive: boolean | null;
   reports: HealthReport[];
   activeTier: Tier;
@@ -114,6 +116,8 @@ const TIER_ITEMS: Array<{
 
 export function ReportTab({
   lang,
+  stateId = "telangana",
+  onStateChange,
   sarvamLive,
   reports,
   activeTier,
@@ -142,7 +146,10 @@ export function ReportTab({
     key: string;
     text: string;
   } | null>(null);
-  const [village, setVillage] = useState<string>(VILLAGES[0].name);
+  const [formError, setFormError] = useState<string | null>(null);
+  const activePreset = getStatePreset(stateId);
+  const activeDistricts = activePreset.demoDistricts;
+  const [village, setVillage] = useState<string>(activeDistricts[0].name);
   const [symptom, setSymptom] = useState<Symptom>("Fever");
   const [people, setPeople] = useState<number>(3);
   const [houses, setHouses] = useState<number>(2);
@@ -541,7 +548,8 @@ export function ReportTab({
     clearPreviousAnswer();
     setText("");
     setSourceLang(null);
-    setVillage(VILLAGES[0].name);
+    setFormError(null);
+    setVillage(activeDistricts[0].name);
     setSymptom("Fever");
     setPeople(1);
     setHouses(1);
@@ -872,11 +880,47 @@ export function ReportTab({
       return;
     }
 
+    const safePeople = Math.round(Number(people));
+    const safeHouses = Math.round(Number(houses));
+    if (!raw) {
+      if (!Number.isFinite(safePeople) || safePeople < 1 || safePeople > 500) {
+        const msg = localizeMsg(
+          lang,
+          "Enter sick people between 1 and 500.",
+          "బాధితుల సంఖ్య 1 నుండి 500 మధ్య నమోదు చేయండి."
+        );
+        setFormError(msg);
+        onToast(msg);
+        return;
+      }
+      if (!Number.isFinite(safeHouses) || safeHouses < 1 || safeHouses > 500) {
+        const msg = localizeMsg(
+          lang,
+          "Enter different houses between 1 and 500.",
+          "వేర్వేరు ఇళ్ల సంఖ్య 1 నుండి 500 మధ్య నమోదు చేయండి."
+        );
+        setFormError(msg);
+        onToast(msg);
+        return;
+      }
+      if (safeHouses > safePeople) {
+        const msg = localizeMsg(
+          lang,
+          "Different houses cannot be more than sick people.",
+          "వేర్వేరు ఇళ్ల సంఖ్య బాధితుల సంఖ్య కంటే ఎక్కువ ఉండకూడదు."
+        );
+        setFormError(msg);
+        onToast(msg);
+        return;
+      }
+    }
+    setFormError(null);
+
     const input = {
       village,
       symptom,
-      people: Math.max(1, Number(people) || 1),
-      houses: Math.max(1, Number(houses) || 1),
+      people: Math.max(1, safePeople || 1),
+      houses: Math.min(Math.max(1, safePeople || 1), Math.max(1, safeHouses || 1)),
       reporter,
       context,
       severity,
@@ -1212,6 +1256,31 @@ export function ReportTab({
         </div>
 
         <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="sm:col-span-2">
+            <label
+              htmlFor="vh-state"
+              className="text-xs font-extrabold uppercase tracking-wider text-[#38463A]"
+            >
+              {localizeMsg(lang, "State (Demo Districts)", "రాష్ట్రం (నమూనా జిల్లాలు)")}
+            </label>
+            <select
+              id="vh-state"
+              value={activePreset.id}
+              onChange={(e) => {
+                const next = getStatePreset(e.target.value);
+                onStateChange?.(next.id);
+                setVillage(next.demoDistricts[0].name);
+              }}
+              className="vh-input mt-1"
+            >
+              {STATE_DISTRICT_PRESETS.map((st) => (
+                <option key={st.id} value={st.id}>
+                  {st.label} ({localizeMsg(lang, "Demo", "నమూనా")})
+                </option>
+              ))}
+            </select>
+          </div>
+
           <div>
             <label
               htmlFor="vh-village"
@@ -1221,11 +1290,15 @@ export function ReportTab({
             </label>
             <select
               id="vh-village"
-              value={village}
+              value={
+                activeDistricts.some((v) => v.name === village)
+                  ? village
+                  : activeDistricts[0].name
+              }
               onChange={(e) => setVillage(e.target.value)}
               className="vh-input mt-1"
             >
-              {VILLAGES.map((v) => (
+              {activeDistricts.map((v) => (
                 <option key={v.name} value={v.name}>
                   {v.name}
                 </option>
@@ -1343,6 +1416,15 @@ export function ReportTab({
           <span>{t.report.dangerSign}</span>
         </label>
 
+        {formError && (
+          <div
+            role="alert"
+            className="mt-3 rounded-xl border border-[#E0B3AD] bg-[#FDECEC] px-3.5 py-2.5 text-sm font-bold text-[#B3261E]"
+          >
+            {formError}
+          </div>
+        )}
+
         <button
           type="button"
           onClick={() => void handleUnderstand()}
@@ -1381,21 +1463,25 @@ export function ReportTab({
                 </p>
               )}
             <div className="mt-3 flex flex-wrap gap-2">
+              {!pendingIsPersonal && (
+                <button
+                  type="button"
+                  onClick={handleSave}
+                  className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-[#165A38] px-4 py-2 text-sm font-extrabold text-white transition hover:bg-[#124A2E] active:scale-95"
+                >
+                  <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                  {t.report.yesSave}
+                </button>
+              )}
               <button
                 type="button"
-                onClick={handleSave}
-                className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-[#165A38] px-4 py-2 text-sm font-extrabold text-white transition hover:bg-[#124A2E] active:scale-95"
-              >
-                <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                {t.report.yesSave}
-              </button>
-              <button
-                type="button"
-                onClick={() => setPending(null)}
+                onClick={() => clearPreviousAnswer()}
                 className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[#D6CEBC] bg-white px-4 py-2 text-sm font-extrabold text-[#1F2E22] transition hover:bg-[#F0EBE0] active:scale-95"
               >
                 <Pencil className="h-4 w-4" aria-hidden="true" />
-                {t.report.noEdit}
+                {pendingIsPersonal
+                  ? localizeMsg(lang, "Done", "పూర్తయింది")
+                  : t.report.noEdit}
               </button>
             </div>
           </div>

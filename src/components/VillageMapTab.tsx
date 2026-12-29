@@ -2,13 +2,16 @@
 
 import { useMemo, useState } from "react";
 import { Building2, Route, ShieldAlert, Users } from "lucide-react";
-import { MAP_HUB, MAP_LANES, VILLAGES } from "@/lib/data";
+import { MAP_HUB, MAP_LANES } from "@/lib/data";
+import { getStatePreset, STATE_DISTRICT_PRESETS } from "@/lib/states-data";
 import { aggregateVillage, getVillageTier, tierColor } from "@/lib/triage";
 import { translateReportStatus, UI_TEXT } from "@/lib/ui-i18n";
 import type { HealthReport, LanguageName, Symptom, Tier } from "@/lib/types";
 
 interface VillageMapTabProps {
   lang: LanguageName;
+  stateId?: string;
+  onStateChange?: (stateId: string) => void;
   reports: HealthReport[];
 }
 
@@ -24,8 +27,15 @@ function atlasTierColor(tier: Tier, people = 1): string {
   return "#1F6E47";
 }
 
-export function VillageMapTab({ lang, reports }: VillageMapTabProps) {
-  const [selected, setSelected] = useState<string>("Mahbubnagar");
+export function VillageMapTab({
+  lang,
+  stateId = "telangana",
+  onStateChange,
+  reports,
+}: VillageMapTabProps) {
+  const activePreset = getStatePreset(stateId);
+  const activeDistricts = activePreset.demoDistricts;
+  const [selected, setSelected] = useState<string>(activeDistricts[0].name);
   const t = UI_TEXT[lang];
 
   const villageStats = useMemo(() => {
@@ -40,7 +50,7 @@ export function VillageMapTab({ lang, reports }: VillageMapTabProps) {
         latestStatus: string;
       }
     >();
-    for (const v of VILLAGES) {
+    for (const v of activeDistricts) {
       const agg = aggregateVillage(v.name, reports);
       const tier = getVillageTier(v.name, reports);
       const active = reports.filter(
@@ -61,10 +71,10 @@ export function VillageMapTab({ lang, reports }: VillageMapTabProps) {
       });
     }
     return map;
-  }, [reports, lang, t.symptoms, t.map.noneYet]);
+  }, [activeDistricts, reports, lang, t.symptoms, t.map.noneYet]);
 
   const selectedVillage =
-    VILLAGES.find((v) => v.name === selected) ?? VILLAGES[0];
+    activeDistricts.find((v) => v.name === selected) ?? activeDistricts[0];
   const selectedStat = villageStats.get(selectedVillage.name)!;
   const connectedLanes = MAP_LANES.filter(
     (l) => l.from === selectedVillage.name || l.to === selectedVillage.name
@@ -79,9 +89,27 @@ export function VillageMapTab({ lang, reports }: VillageMapTabProps) {
           </h2>
           <p className="m-0 mt-0.5 text-sm font-semibold text-[#38463A]">{t.map.subtitle}</p>
         </div>
-        <span className="rounded-full border border-[#B4D1BD] bg-[#E6F1E9] px-3 py-1 text-[11px] font-extrabold text-[#145032]">
-          {t.map.privacyPill}
-        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            aria-label="State demo districts"
+            value={activePreset.id}
+            onChange={(e) => {
+              const next = getStatePreset(e.target.value);
+              onStateChange?.(next.id);
+              setSelected(next.demoDistricts[0].name);
+            }}
+            className="rounded-full border border-[#D6CEBC] bg-white px-3 py-1.5 text-xs font-extrabold text-[#131F17] outline-none"
+          >
+            {STATE_DISTRICT_PRESETS.map((st) => (
+              <option key={st.id} value={st.id}>
+                {st.label} (Demo)
+              </option>
+            ))}
+          </select>
+          <span className="rounded-full border border-[#B4D1BD] bg-[#E6F1E9] px-3 py-1 text-[11px] font-extrabold text-[#145032]">
+            {t.map.privacyPill}
+          </span>
+        </div>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[1.45fr_0.55fr]">
@@ -293,7 +321,7 @@ export function VillageMapTab({ lang, reports }: VillageMapTabProps) {
             </g>
 
             {/* Village pins */}
-            {VILLAGES.map((village) => {
+            {activeDistricts.map((village) => {
               const stat = villageStats.get(village.name)!;
               const isSelected = selected === village.name;
               const radius = 14 + Math.min(stat.people, 9);
@@ -509,7 +537,7 @@ export function VillageMapTab({ lang, reports }: VillageMapTabProps) {
 
       {/* Village list */}
       <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-        {VILLAGES.map((village) => {
+        {activeDistricts.map((village) => {
           const stat = villageStats.get(village.name)!;
           const active = selected === village.name;
 

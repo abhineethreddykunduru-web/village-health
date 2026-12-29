@@ -15,7 +15,7 @@ export function Header({ lang, onLangChange, sarvamLive }: HeaderProps) {
   const t = UI_TEXT[lang];
 
   return (
-    <header className="sticky top-0 z-20 border-b border-[#DDD5C4] bg-[#F7F3EA]/92 backdrop-blur-md">
+    <header className="sticky top-0 z-30 border-b border-[#DDD5C4] bg-[#F7F3EA] shadow-[0_2px_10px_rgba(19,31,23,0.06)]">
       <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2.5">
