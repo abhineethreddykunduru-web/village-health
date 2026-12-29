@@ -63,6 +63,18 @@ export function findDuplicateReport(
   );
 }
 
+function peopleWord(n: number): string {
+  return n === 1 ? "person" : "people";
+}
+
+function housesWord(n: number): string {
+  return n === 1 ? "house" : "houses";
+}
+
+function reporterTypeWord(n: number): string {
+  return n === 1 ? "reporter type" : "reporter types";
+}
+
 export function evaluateTier(
   report: ReportInput,
   agg: VillageAggregate
@@ -77,7 +89,7 @@ export function evaluateTier(
       tier: "Verify",
       score: 99,
       factors: [why],
-      summary: `VERIFY — ${agg.people} people, ${agg.houses} different houses, ${agg.reporters} reporter type(s), ${report.symptom} in ${report.village}, context: ${report.context}${report.severity ? ", danger sign present" : ""}.`,
+      summary: `VERIFY — ${agg.people} ${peopleWord(agg.people)}, ${agg.houses} different ${housesWord(agg.houses)}, ${agg.reporters} ${reporterTypeWord(agg.reporters)}, ${report.symptom} in ${report.village}, context: ${report.context}${report.severity ? ", danger sign present" : ""}.`,
       guidance:
         "Unusual or severe signal. ASHA verification task created immediately; use 108 for emergency signs.",
     };
@@ -134,7 +146,7 @@ export function evaluateTier(
   }
 
   const tier: Tier = score >= 6 ? "Verify" : score >= 3 ? "Watch" : "Log";
-  const summary = `${tier.toUpperCase()} — ${agg.people} people, ${agg.houses} different houses, ${agg.reporters} reporter type(s), ${report.symptom} in ${report.village}, context: ${report.context}.`;
+  const summary = `${tier.toUpperCase()} — ${agg.people} ${peopleWord(agg.people)}, ${agg.houses} different ${housesWord(agg.houses)}, ${agg.reporters} ${reporterTypeWord(agg.reporters)}, ${report.symptom} in ${report.village}, context: ${report.context}.`;
   const guidance =
     tier === "Log"
       ? "Routine level. Record only — medical officer not disturbed."
@@ -249,7 +261,7 @@ export function parseReportText(rawText: string): ParsedFields {
 
 export function formatReadbackText(input: ReportInput): string {
   const danger = input.severity ? " Danger sign noted." : "";
-  return `${input.village}, ${input.people} people, ${input.symptom}, ${input.houses} houses. Reporter: ${input.reporter}. Context: ${input.context}.${danger} Is this correct?`;
+  return `${input.village}, ${input.people} ${peopleWord(input.people)}, ${input.symptom}, ${input.houses} ${housesWord(input.houses)}. Reporter: ${input.reporter}. Context: ${input.context}.${danger} Is this correct?`;
 }
 
 export function isEmergencySymptom(symptom: Symptom): boolean {

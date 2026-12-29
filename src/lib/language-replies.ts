@@ -269,7 +269,9 @@ export function formatTeluguReadback(
 ): string {
   const v = TELUGU_VILLAGE_MAP[village] ?? village;
   const s = TELUGU_SYMPTOM_MAP[symptom] ?? symptom;
-  return `నాకు అర్థమైనది: ${v} లో ${people} మందికి ${s}, ${houses} వేర్వేరు ఇళ్లు. ముందుగా ప్రాథమిక జాగ్రత్తగా విశ్రాంతి, శుభ్రమైన నీరు లేదా ఓఆర్ఎస్ నీరు తీసుకోండి, సమస్య పెరిగితే ప్రాథమిక ఆరోగ్య కేంద్రానికి వెళ్లండి. ఇది సరైనదేనా?`;
+  const pLabel = people === 1 ? "1 వ్యక్తికి" : `${people} మందికి`;
+  const hLabel = houses === 1 ? "1 ఇల్లు" : `${houses} వేర్వేరు ఇళ్లు`;
+  return `నాకు అర్థమైనది: ${v} లో ${pLabel} ${s}, ${hLabel}. ముందుగా ప్రాథమిక జాగ్రత్తగా విశ్రాంతి, శుభ్రమైన నీరు లేదా ఓఆర్ఎస్ నీరు తీసుకోండి, సమస్య పెరిగితే ప్రాథమిక ఆరోగ్య కేంద్రానికి వెళ్లండి. ఇది సరైనదేనా?`;
 }
 
 const TELUGU_TIER_NAME: Record<string, string> = {
@@ -295,7 +297,9 @@ export function formatTeluguWhyText(
       : tier === "Watch"
         ? "పెరుగుతున్న నమూనా. ఆశా కార్యకర్త మళ్లీ పరిశీలిస్తారు."
         : "అసాధారణ సంకేతం. ఆశా కార్యకర్త వెంటనే ధృవీకరిస్తారు; అత్యవసరమైతే 108 కు కాల్ చేయండి.";
-  return `${t} — ${v} లో ${people} మందికి ${s}, ${houses} వేర్వేరు ఇళ్లు. ${guidance}`;
+  const pLabel = people === 1 ? "1 వ్యక్తికి" : `${people} మందికి`;
+  const hLabel = houses === 1 ? "1 ఇల్లు" : `${houses} వేర్వేరు ఇళ్లు`;
+  return `${t} — ${v} లో ${pLabel} ${s}, ${hLabel}. ${guidance}`;
 }
 
 export function localizeMsg(
@@ -353,7 +357,7 @@ export function getPersonalCareReply(
   ) {
     return BURN_CARE_REPLIES[lang];
   }
-  if (/\b(cut|bleed|wound|sprain|fall|injury|bruise)\b|గాయం|దెబ్బ|రక్తం|చోట్|चोट|घाव|खून|दुखापत|ஜखम|காயம்|ಗಾಯ|പരിക്ക്/i.test(text)) {
+  if (/\b(cut|bleed|bleeding|wound|sprain|fall|injury|bruise)\b|గాయం|దెబ్బ|రక్తం|चोट|घाव|जख्म|खून|दुखापत|காயம்|ಗಾಯ|പരിക്ക്/i.test(text)) {
     return INJURY_CARE_REPLIES[lang];
   }
   if (
@@ -364,7 +368,7 @@ export function getPersonalCareReply(
     return STOMACH_CARE_REPLIES[lang];
   }
   if (
-    /\b(fever|temperature|chills)\b|జ్వరం|బుखार|बुखार|ताप|காய்ச்சல்|ಜ್ವರ|പനി/i.test(
+    /\b(fever|temperature|chills)\b|జ్వరం|बुखार|ताप|காய்ச்சல்|ಜ್ವರ|പനി/i.test(
       text
     )
   ) {
@@ -378,7 +382,7 @@ export function getPersonalCareReply(
     return COUGH_CARE_REPLIES[lang];
   }
   if (
-    /\b(headache|head pain|migraine)\b|తలనొప్పి|సिरदर्द|सिरदर्द|डोकेदुखी|தலைவலி|ತಲೆನೋವು|തലവേദന/i.test(
+    /\b(headache|head pain|migraine)\b|తలనొప్పి|सिरदर्द|डोकेदुखी|தலைவலி|ತಲೆನೋವು|തലവേദന/i.test(
       text
     )
   ) {
@@ -394,13 +398,13 @@ export function isEmergencyMessage(text: string): boolean {
 }
 
 export function isPersonalCareMessage(text: string): boolean {
-  return /\b(i'?m getting|i have|my |what should i do|what to do|home care|how to treat|hurts|pain|ache|knee|joint|back pain|headache|swelling|burn|sprain)\b|నొప్పి|మోకాలు|మోకాలి|ఏం చేయాలి|తలనొప్పి|వాపు|జ్వరం|విరేచన|దగ్గు|दर्द|घुटना|घुटने|क्या करूं|क्या करें|सिरदर्द|सूजन|बुखार|दस्त|खांसी|दुखत|गुडघा|गुडघे|काय करावे|डोकेदुखी|सूज|ताप|जुलाब|खोकला|வலி|முட்டி|கால்|தலைவலி|வீக்கம்|காய்ச்சல்|வயிற்றுப்போக்கு|இருமல்|என்ன செய்ய|ನೋವು|ಮೊಣಕಾಲು|ತಲೆನೋವು|ಊತ|ಜ್ವರ|ಭೇದಿ|ಕೆಮ್ಮು|ಏನು ಮಾಡಬೇಕು|വേദന|മുട്ട്|തലവേദന|നീര്|പനി|വയറിളക്കം|ചുമ|എന്ത് ചെയ്യണം/i.test(
+  return /\b(i'?m getting|i have|my |what should i do|what to do|home care|how to treat|hurts?|pains?|aches?|knees?|joints?|legs?|back pain|headache|swelling|burns?|sprains?|cuts?|wounds?)\b|నొప్పి|మోకాలు|మోకాలి|మోకాళ్ల|మోకాళ్ళ|కాలు|కాలి\s*నొప్పి|కీళ్ల|ఏం చేయాలి|తలనొప్పి|వాపు|జ్వరం|విరేచన|దగ్గు|दर्द|घुटना|घुटने|जोड़|क्या करूं|क्या करें|सिरदर्द|सूजन|बुखार|दस्त|खांसी|दुखत|गुडघा|गुडघे|गुडघेदुखी|काय करावे|डोकेदुखी|सूज|ताप|जुलाब|खोकला|வலி|முட்டி|மூட்டு|கால்|தலைவலி|வீக்கம்|காய்ச்சல்|வயிற்றுப்போக்கு|இருமல்|என்ன செய்ய|ನೋವು|ಮೊಣಕಾಲು|ಕೀಲು|ತಲೆನೋವು|ಊತ|ಜ್ವರ|ಭೇದಿ|ಕೆಮ್ಮು|ಏನು ಮಾಡಬೇಕು|വേദന|മുട്ട്|സന്ധി|തലവേദന|നീര്|പനി|വയറിളക്കം|ചുമ|എന്ത് ചെയ്യണം/i.test(
     text
   );
 }
 
 export function isKneeOrJointMessage(text: string): boolean {
-  return /\b(knee|joint|leg|ankle|swelling)\b|మోకాలు|మోకాలి|కీళ్ల|వాపు|घुटना|घुटने|जोड़|सूजन|गुडघा|गुडघे|सांधे|सूज|முட்டி|மூட்டு|வீக்கம்|ಮೊಣಕಾಲು|ಕೀಲು|ಊತ|മുട്ട്|സന്ധി|നീര്/i.test(
+  return /\b(knees?|knee\s+cap|kneecap|joints?|legs?|ankles?|thighs?|calves|calf|swelling|swollen)\b|మోకాలు|మోకాలి|మోకాళ్ల|మోకాళ్ళ|కాలు|కాలి\s*నొప్పి|కీళ్ల|కీళ్ళు|వాపు|घुटना|घुटने|जोड़|जोड़ों|सूजन|गुडघा|गुडघे|गुडघेदुखी|सांधे|सूज|முட்டி|மூட்டு|வீக்கம்|ಮೊಣಕಾಲು|ಕೀಲು|ಊತ|മുട്ട്|സന്ധി|നീര്/i.test(
     text
   );
 }

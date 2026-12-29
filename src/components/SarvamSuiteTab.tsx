@@ -353,7 +353,14 @@ export function SarvamSuiteTab({
               type="button"
               role="tab"
               aria-selected={active}
-              onClick={() => setSection(id)}
+              onClick={() => {
+                setSection(id);
+                setTfError(null);
+                setPrismError(null);
+                setStudioError(null);
+                setDubError(null);
+                setCwError(null);
+              }}
               className={`inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-extrabold transition ${
                 active
                   ? "bg-[#165A38] text-[#F7F3EA] shadow-sm"

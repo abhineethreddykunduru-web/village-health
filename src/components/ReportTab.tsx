@@ -541,6 +541,7 @@ export function ReportTab({
     setTranslatedText(null);
     setBrainWhy(null);
     setWhyTranslation(null);
+    setFormError(null);
     onClearSignal?.();
   }
 
@@ -1115,7 +1116,10 @@ export function ReportTab({
                 type="button"
                 role="tab"
                 aria-selected={active}
-                onClick={() => setInputMode(id)}
+                onClick={() => {
+                  setInputMode(id);
+                  setFormError(null);
+                }}
                 className={`inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-xs font-extrabold transition ${
                   active
                     ? "bg-[#165A38] text-[#F7F3EA] shadow-sm"
@@ -1227,6 +1231,7 @@ export function ReportTab({
             onChange={(e) => {
               setText(e.target.value);
               setTranslatedText(null);
+              setFormError(null);
             }}
             placeholder={t.report.transcriptPlaceholder}
             className="vh-input mt-1.5 resize-y"
@@ -1340,7 +1345,10 @@ export function ReportTab({
               min={1}
               max={500}
               value={people}
-              onChange={(e) => setPeople(Math.max(1, Number(e.target.value) || 1))}
+              onChange={(e) => {
+                setPeople(Math.max(1, Number(e.target.value) || 1));
+                setFormError(null);
+              }}
               className="vh-input mt-1"
             />
           </div>
@@ -1358,7 +1366,10 @@ export function ReportTab({
               min={1}
               max={500}
               value={houses}
-              onChange={(e) => setHouses(Math.max(1, Number(e.target.value) || 1))}
+              onChange={(e) => {
+                setHouses(Math.max(1, Number(e.target.value) || 1));
+                setFormError(null);
+              }}
               className="vh-input mt-1"
             />
           </div>
