@@ -4,8 +4,10 @@ import {
   detectLanguageFromText,
   EMERGENCY_REPLIES,
   getPersonalCareReply,
+  GREETING_REPLIES,
   hasEnglishWords,
   isEmergencyMessage,
+  isGreetingMessage,
   isPersonalCareMessage,
   OPTIONAL_FOLLOW_UPS,
 } from "@/lib/language-replies";
@@ -108,6 +110,27 @@ export async function POST(req: Request) {
       { error: `Input text exceeds the ${MAX_INPUT_CHARS} character limit.` },
       { status: 400 }
     );
+  }
+
+  // Handle simple greetings directly — warm reply, zero medical advice
+  if (mode === "extract" && isGreetingMessage(text)) {
+    return NextResponse.json({
+      model: SARVAM_BRAIN_MODEL,
+      mode,
+      intent: "personal_question",
+      detectedLanguage: language,
+      careAnswer: GREETING_REPLIES[language],
+      extracted: {
+        village: null,
+        symptom: null,
+        people: null,
+        houses: null,
+        context: null,
+        severity: false,
+      },
+      reasoning: "Greeting detected; no medical advice given.",
+      followUpQuestion: null,
+    });
   }
 
   const systemPrompt =

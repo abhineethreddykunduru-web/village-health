@@ -29,8 +29,10 @@ import {
   formatTeluguReadback,
   formatTeluguWhyText,
   getPersonalCareReply,
+  GREETING_REPLIES,
   hasEnglishWords,
   isEmergencyMessage,
+  isGreetingMessage,
   isPersonalCareMessage,
   localizeMsg,
   OPTIONAL_FOLLOW_UPS,
@@ -660,6 +662,30 @@ export function ReportTab({
         return;
       }
 
+      // Warm greeting reply — no medical advice, no fever preview, no save button
+      if (isGreetingMessage(transcript)) {
+        const greeting = GREETING_REPLIES[spokenLang];
+        const nextKey = `${spokenLang}:${greeting}`;
+        clearPreviousAnswer();
+        setPending({
+          village,
+          symptom,
+          people: 1,
+          houses: 1,
+          reporter,
+          context: "None",
+          severity: false,
+          rawTranscript: transcript,
+          sourceLang: detectedCode,
+          sourceChannel: "voice",
+        });
+        setPendingIsPersonal(true);
+        setReadbackText(greeting);
+        setReadbackTranslation({ key: nextKey, text: greeting });
+        if (sarvamLive) void autoSpeakReply(greeting, true, spokenLang);
+        return;
+      }
+
       let englishVersion: string | undefined;
       if (detectedCode !== "en-IN") {
         setVoiceBusy(
@@ -844,6 +870,30 @@ export function ReportTab({
       const emLang = detectLanguageFromText(raw) ?? lang;
       if (emLang !== lang) onLanguageDetected?.(emLang);
       onEmergencyDetected(EMERGENCY_REPLIES[emLang], emLang);
+      return;
+    }
+
+    if (raw && isGreetingMessage(raw)) {
+      const gLang = detectLanguageFromText(raw) ?? lang;
+      if (gLang !== lang) onLanguageDetected?.(gLang);
+      const greeting = GREETING_REPLIES[gLang];
+      const nextKey = `${gLang}:${greeting}`;
+      setPending({
+        village,
+        symptom,
+        people: 1,
+        houses: 1,
+        reporter,
+        context: "None",
+        severity: false,
+        rawTranscript: raw,
+        sourceLang: LANGUAGE_CONFIG[gLang].code,
+        sourceChannel: "manual",
+      });
+      setPendingIsPersonal(true);
+      setReadbackText(greeting);
+      setReadbackTranslation({ key: nextKey, text: greeting });
+      if (sarvamLive) void autoSpeakReply(greeting, true, gLang);
       return;
     }
 

@@ -397,6 +397,40 @@ export function isEmergencyMessage(text: string): boolean {
   );
 }
 
+export const GREETING_REPLIES: Record<LanguageName, string> = {
+  English:
+    "Hello! Welcome to Village Health. Please tell me your symptom question or a village health report — I am ready to listen.",
+  Telugu:
+    "నమస్కారం! మీరు ఎలా ఉన్నారు? మీకు ఏ ఆరోగ్య సందేహం ఉన్నా లేదా గ్రామంలో ఎవరికైనా ఆరోగ్య సమస్య ఉంటే చెప్పండి, నేను సహాయం చేయడానికి సిద్ధంగా ఉన్నాను.",
+  Hindi:
+    "नमस्ते! Village Health में आपका स्वागत है। कृपया अपनी स्वास्थ्य बात या गांव की रिपोर्ट बताएं — मैं सुनने के लिए तैयार हूं।",
+  Marathi:
+    "नमस्कार! Village Health मध्ये तुमचे स्वागत आहे. कृपया तुमचा आरोग्य प्रश्न किंवा गावाची माहिती सांगा — मी ऐकण्यासाठी तयार आहे.",
+  Tamil:
+    "வணக்கம்! Village Health-க்கு வரவேற்கிறோம். உங்கள் நலக் கேள்வி அல்லது கிராம அறிக்கையைச் சொல்லுங்கள் — கேட்கத் தயாராக இருக்கிறேன்.",
+  Kannada:
+    "ನಮಸ್ಕಾರ! Village Health ಗೆ ಸ್ವಾಗತ. ನಿಮ್ಮ ಆರೋಗ್ಯ ಪ್ರಶ್ನೆ ಅಥವಾ ಗ್ರಾಮದ ವರದಿಯನ್ನು ತಿಳಿಸಿ — ಕೇಳಲು ಸಿದ್ಧನಾಗಿದ್ದೇನೆ.",
+  Malayalam:
+    "നമസ്കാരം! Village Health-ലേക്ക് സ്വാഗതം. നിങ്ങളുടെ ആരോഗ്യ ചോദ്യമോ ഗ്രാമ റിപ്പോർട്ടോ പറയൂ — കേൾക്കാൻ തയ്യാറാണ്.",
+};
+
+/**
+ * Returns true ONLY when the message is a simple greeting / pleasantry with
+ * NO emergency, NO personal symptom, and NO village-count report inside it.
+ */
+export function isGreetingMessage(text: string): boolean {
+  const clean = text.trim();
+  if (!clean) return false;
+  if (isEmergencyMessage(clean) || isPersonalCareMessage(clean)) return false;
+  if (/\d/.test(clean)) return false;
+  if (/fever|cough|diarrh|vomit|rash|pain|headache|జ్వరం|దగ్గు|విరేచన|వాంతు|దద్దుర్|నొప్పి|बुखार|खांसी|दस्त|उल्टी|दर्द|ताप|खोकला|जुलाब|காய்ச்சல்|இருமல்|வலி|ಜ್ವರ|ಕೆಮ್ಮು|ನೋವು|പനി|ചുമ|വേദന/i.test(clean)) {
+    return false;
+  }
+  return /^(?:hi|hello|hey|namaste|namaskaram|vanakkam|good\s+(?:morning|afternoon|evening)|how\s+are\s+you|thanks?|thank\s+you|bye|ok|okay|నమస్కారం|నమస్తే|హలో|హాయ్|ఎలా\s+ఉన్నారు|బాగున్నారా|ధన్యవాదాలు|नमस्ते|नमस्कार|हैलो|हेलो|आप\s+कैसे\s+हैं|कैसे\s+हो|धन्यवाद|शुक्रिया|कसे\s+आहात|வணக்கம்|ஹலோ|நன்றி|ನಮಸ್ಕಾರ|ಹಲೋ|ಧನ್ಯವಾದಗಳು|നമസ്കാരം|ഹലോ|നന്ദി)[\s!.,?।]*$/i.test(
+    clean
+  );
+}
+
 export function isPersonalCareMessage(text: string): boolean {
   return /\b(i'?m getting|i have|my |what should i do|what to do|home care|how to treat|hurts?|pains?|aches?|knees?|joints?|legs?|back pain|headache|swelling|burns?|sprains?|cuts?|wounds?)\b|నొప్పి|మోకాలు|మోకాలి|మోకాళ్ల|మోకాళ్ళ|కాలు|కాలి\s*నొప్పి|కీళ్ల|ఏం చేయాలి|తలనొప్పి|వాపు|జ్వరం|విరేచన|దగ్గు|दर्द|घुटना|घुटने|जोड़|क्या करूं|क्या करें|सिरदर्द|सूजन|बुखार|दस्त|खांसी|दुखत|गुडघा|गुडघे|गुडघेदुखी|काय करावे|डोकेदुखी|सूज|ताप|जुलाब|खोकला|வலி|முட்டி|மூட்டு|கால்|தலைவலி|வீக்கம்|காய்ச்சல்|வயிற்றுப்போக்கு|இருமல்|என்ன செய்ய|ನೋವು|ಮೊಣಕಾಲು|ಕೀಲು|ತಲೆನೋವು|ಊತ|ಜ್ವರ|ಭೇದಿ|ಕೆಮ್ಮು|ಏನು ಮಾಡಬೇಕು|വേദന|മുട്ട്|സന്ധി|തലവേദന|നീര്|പനി|വയറിളക്കം|ചുമ|എന്ത് ചെയ്യണം/i.test(
     text
