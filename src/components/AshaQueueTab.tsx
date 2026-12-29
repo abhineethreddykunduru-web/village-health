@@ -34,6 +34,7 @@ import {
   pickAudioMimeType,
   playBase64Audio,
   SarvamClientError,
+  stopActiveAudio,
   summarizeAshaNoteWithBrain,
   synthesizeSpeech,
   transcribeAudio,
@@ -103,7 +104,11 @@ export function AshaQueueTab({
     const safety = checkHealthTextSafety(text);
     if (!safety.safe) {
       onToast(
-        safety.reason ?? "Note blocked: no medicine names, doses, or cure promises."
+        localizeMsg(
+          lang,
+          safety.reason ?? "Note blocked: no medicine names, doses, or cure promises.",
+          "ఈ గమనిక అనుమతించబడదు: మందుల పేర్లు, మోతాదులు రాయకూడదు."
+        )
       );
       return;
     }
@@ -131,7 +136,13 @@ export function AshaQueueTab({
       );
       const raw = stt.transcript.trim();
       if (!raw) {
-        onToast("No speech captured for ASHA note. Try speaking closer.");
+        onToast(
+          localizeMsg(
+            lang,
+            "No speech captured for ASHA note. Try speaking closer.",
+            "ఆశా గమనిక కోసం మాట వినిపించలేదు. మైక్‌కు దగ్గరగా మాట్లాడండి."
+          )
+        );
         return;
       }
 
@@ -157,7 +168,11 @@ export function AshaQueueTab({
         );
       } else {
         onToast(
-          err instanceof Error ? err.message : "Could not dictate ASHA note."
+          localizeMsg(
+            lang,
+            err instanceof Error ? err.message : "Could not dictate ASHA note.",
+            "ఆశా గమనికను రికార్డ్ చేయలేకపోయాము."
+          )
         );
       }
     } finally {
@@ -189,7 +204,13 @@ export function AshaQueueTab({
       !navigator.mediaDevices?.getUserMedia ||
       typeof MediaRecorder === "undefined"
     ) {
-      onToast("Microphone dictation is not supported in this browser.");
+      onToast(
+        localizeMsg(
+          lang,
+          "Microphone dictation is not supported in this browser.",
+          "ఈ బ్రౌజర్‌లో మైక్ అందుబాటులో లేదు."
+        )
+      );
       return;
     }
 
@@ -245,6 +266,11 @@ export function AshaQueueTab({
   }
 
   async function handleSpeakNote(note: AshaNote) {
+    if (speakingNoteId === note.id) {
+      stopActiveAudio();
+      setSpeakingNoteId(null);
+      return;
+    }
     if (!sarvamLive) {
       onToast(
         localizeMsg(
@@ -264,7 +290,13 @@ export function AshaQueueTab({
       );
       await playBase64Audio(tts.audioBase64, tts.mimeType);
     } catch (err) {
-      onToast(err instanceof Error ? err.message : "Could not play note.");
+      onToast(
+        localizeMsg(
+          lang,
+          err instanceof Error ? err.message : "Could not play note.",
+          "గమనిక ఆడియో ప్లే కాలేదు."
+        )
+      );
     } finally {
       setSpeakingNoteId(null);
     }
@@ -422,11 +454,18 @@ export function AshaQueueTab({
                         <button
                           type="button"
                           onClick={() => void handleSpeakNote(note)}
-                          disabled={speakingNoteId === note.id}
-                          aria-label="Listen to ASHA note"
-                          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#B2CDD6] bg-white text-[#1D4E5F] hover:bg-[#F7F3EA] disabled:opacity-50"
+                          aria-label={speakingNoteId === note.id ? "Stop ASHA note audio" : "Listen to ASHA note"}
+                          className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition ${
+                            speakingNoteId === note.id
+                              ? "border-[#B42318] bg-[#FDECEC] text-[#B42318]"
+                              : "border-[#B2CDD6] bg-white text-[#1D4E5F] hover:bg-[#F7F3EA]"
+                          }`}
                         >
-                          <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          {speakingNoteId === note.id ? (
+                            <Square className="h-3 w-3 fill-current" aria-hidden="true" />
+                          ) : (
+                            <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          )}
                         </button>
                       </div>
                     ))}

@@ -156,6 +156,9 @@ export function ReportTab({
   const activePreset = getStatePreset(stateId);
   const activeDistricts = activePreset.demoDistricts;
   const [village, setVillage] = useState<string>(activeDistricts[0].name);
+  const selectedVillage = activeDistricts.some((v) => v.name === village)
+    ? village
+    : activeDistricts[0].name;
   const [symptom, setSymptom] = useState<Symptom>("Fever");
   const [people, setPeople] = useState<number>(1);
   const [houses, setHouses] = useState<number>(1);
@@ -244,7 +247,7 @@ export function ReportTab({
       parsedExtra.village ??
       parsedPrimary.village ??
       matchedActiveDistrict?.name ??
-      village;
+      selectedVillage;
     const nextSymptom =
       brainFields?.symptom ??
       parsedExtra.symptom ??
@@ -623,7 +626,7 @@ export function ReportTab({
       const msg = NO_ILLNESS_REPLIES[nLang];
       const nextKey = `${nLang}:${msg}`;
       setPending({
-        village,
+        village: selectedVillage,
         symptom,
         people: 1,
         houses: 1,
@@ -645,7 +648,7 @@ export function ReportTab({
       const msg = GREETING_REPLIES[gLang];
       const nextKey = `${gLang}:${msg}`;
       setPending({
-        village,
+        village: selectedVillage,
         symptom,
         people: 1,
         houses: 1,
@@ -742,7 +745,7 @@ export function ReportTab({
         const nextKey = `${spokenLang}:${noIllness}`;
         clearPreviousAnswer();
         setPending({
-          village,
+          village: selectedVillage,
           symptom,
           people: 1,
           houses: 1,
@@ -765,7 +768,7 @@ export function ReportTab({
         const nextKey = `${spokenLang}:${greeting}`;
         clearPreviousAnswer();
         setPending({
-          village,
+          village: selectedVillage,
           symptom,
           people: 1,
           houses: 1,
@@ -976,7 +979,7 @@ export function ReportTab({
       const noIllness = NO_ILLNESS_REPLIES[nLang];
       const nextKey = `${nLang}:${noIllness}`;
       setPending({
-        village,
+        village: selectedVillage,
         symptom,
         people: 1,
         houses: 1,
@@ -1000,7 +1003,7 @@ export function ReportTab({
       const greeting = GREETING_REPLIES[gLang];
       const nextKey = `${gLang}:${greeting}`;
       setPending({
-        village,
+        village: selectedVillage,
         symptom,
         people: 1,
         houses: 1,
@@ -1089,7 +1092,7 @@ export function ReportTab({
     setFormError(null);
 
     const input = {
-      village,
+      village: selectedVillage,
       symptom,
       people: Math.max(1, safePeople || 1),
       houses: Math.min(Math.max(1, safePeople || 1), Math.max(1, safeHouses || 1)),
@@ -1105,12 +1108,20 @@ export function ReportTab({
   async function handleExplainWithBrain() {
     if (!whyState) return;
     if (!sarvamLive) {
-      onToast("Demo mode: AI explanation unavailable right now.");
+      onToast(
+        localizeMsg(
+          lang,
+          "Demo mode: AI explanation unavailable right now.",
+          "డెమో మోడ్‌లో విశ్లేషణ అందుబాటులో లేదు."
+        )
+      );
       return;
     }
     const latest = reports[reports.length - 1];
     if (!latest) return;
-    setVoiceBusy("Generating Sarvam 105B explanation…");
+    setVoiceBusy(
+      localizeMsg(lang, "Generating Sarvam 105B explanation…", "వివరణ సిద్ధమవుతోంది…")
+    );
     try {
       const explained = await explainSignalWithBrain(lang, {
         village: latest.village,
@@ -1124,9 +1135,13 @@ export function ReportTab({
       setBrainWhy({ key: whyKey, text: explained });
     } catch (err) {
       onToast(
-        err instanceof Error
-          ? err.message
-          : "Could not explain with Sarvam 105B."
+        localizeMsg(
+          lang,
+          err instanceof Error
+            ? err.message
+            : "Could not explain with Sarvam 105B.",
+          "వివరణ పొందలేకపోయాము. మళ్లీ ప్రయత్నించండి."
+        )
       );
     } finally {
       setVoiceBusy(null);
@@ -1136,7 +1151,13 @@ export function ReportTab({
   async function handleTranslateWhy() {
     if (!whyState) return;
     if (!sarvamLive) {
-      onToast("Demo mode: translation unavailable right now.");
+      onToast(
+        localizeMsg(
+          lang,
+          "Demo mode: translation unavailable right now.",
+          "డెమో మోడ్‌లో అనువాదం అందుబాటులో లేదు."
+        )
+      );
       return;
     }
     const targetCode = LANGUAGE_CONFIG[lang].code;
@@ -1144,13 +1165,19 @@ export function ReportTab({
       setWhyTranslation(null);
       return;
     }
-    setVoiceBusy("Translating explanation…");
+    setVoiceBusy(localizeMsg(lang, "Translating explanation…", "అనువదిస్తోంది…"));
     try {
       const combined = `${whyState.summary} ${whyState.guidance}`;
       const res = await translateText(combined, "en-IN", targetCode);
       setWhyTranslation({ key: whyKey, text: res.translated_text });
     } catch (err) {
-      onToast(err instanceof Error ? err.message : "Translation failed.");
+      onToast(
+        localizeMsg(
+          lang,
+          err instanceof Error ? err.message : "Translation failed.",
+          "అనువాదం కాలేదు. మళ్లీ ప్రయత్నించండి."
+        )
+      );
     } finally {
       setVoiceBusy(null);
     }
@@ -1168,7 +1195,13 @@ export function ReportTab({
       return;
     }
     if (!sarvamLive) {
-      onToast("Demo mode: voice playback unavailable right now.");
+      onToast(
+        localizeMsg(
+          lang,
+          "Demo mode: voice playback unavailable right now.",
+          "డెమో మోడ్‌లో ఆడియో ప్లేబ్యాక్ లేదు."
+        )
+      );
       return;
     }
     setSpeakingId(id);
@@ -1472,11 +1505,7 @@ export function ReportTab({
             </label>
             <select
               id="vh-village"
-              value={
-                activeDistricts.some((v) => v.name === village)
-                  ? village
-                  : activeDistricts[0].name
-              }
+              value={selectedVillage}
               onChange={(e) => setVillage(e.target.value)}
               className="vh-input mt-1"
             >
@@ -1773,7 +1802,7 @@ export function ReportTab({
                       displayedWhy.tier,
                       previewTriage && pending
                         ? pending.village
-                        : reports[reports.length - 1]?.village ?? village,
+                        : reports[reports.length - 1]?.village ?? selectedVillage,
                       previewTriage && pending
                         ? pending.symptom
                         : reports[reports.length - 1]?.symptom ?? symptom,

@@ -17,8 +17,16 @@ import {
 } from "lucide-react";
 import { LANGUAGE_CONFIG } from "@/lib/data";
 import {
+  detectLanguageFromText,
   EMERGENCY_REPLIES,
+  getPersonalCareReply,
+  GREETING_REPLIES,
   isEmergencyMessage,
+  isGreetingMessage,
+  isNegationOrNoIllnessMessage,
+  isPersonalCareMessage,
+  localizeMsg,
+  NO_ILLNESS_REPLIES,
   resolveSpokenLanguage,
 } from "@/lib/language-replies";
 import { UI_TEXT } from "@/lib/ui-i18n";
@@ -45,6 +53,7 @@ import {
   pickAudioMimeType,
   playBase64Audio,
   primeMobileAudio,
+  stopActiveAudio,
   synthesizeSpeech,
   transcribeAudio,
   translateText,
@@ -189,14 +198,18 @@ export function VoiceAgentPanel({
 
   const recorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const stopSilenceRef = useRef<(() => void) | null>(null);
   const chunksRef = useRef<Blob[]>([]);
 
   useEffect(() => {
     return () => {
+      stopActiveAudio();
+      stopSilenceRef.current?.();
+      stopSilenceRef.current = null;
       if (recorderRef.current && recorderRef.current.state !== "inactive") {
         recorderRef.current.stop();
       }
-      streamRef.current?.getTracks().forEach((tr) => tr.stop());
+      muteMicStream(streamRef.current);
     };
   }, []);
 
@@ -222,7 +235,13 @@ export function VoiceAgentPanel({
       const tts = await synthesizeSpeech(text, code);
       await playBase64Audio(tts.audioBase64, tts.mimeType);
     } catch {
-      onToast(p.listen);
+      onToast(
+        localizeMsg(
+          uiLang,
+          "Voice reply ready — tap Listen to play audio.",
+          "సమాధానం సిద్ధంగా ఉంది — వినండి బటన్ నొక్కండి."
+        )
+      );
     }
   }
 
@@ -272,47 +291,96 @@ export function VoiceAgentPanel({
     rawText: string,
     detectedLang: LanguageName
   ) {
+    const cleaned = rawText.trim();
+    if (!cleaned) {
+      onToast(
+        localizeMsg(
+          uiLang,
+          "No speech detected. Please speak again.",
+          "మాట వినిపించలేదు. మళ్లీ మాట్లాడండి."
+        )
+      );
+      return;
+    }
+
     setBusy("…");
-    setLastCallerText(rawText);
+    setLastCallerText(cleaned);
     setActiveLang(detectedLang);
     setTranscript((prev) => [
       ...prev,
-      { role: "caller", text: rawText, lang: detectedLang },
+      { role: "caller", text: cleaned, lang: detectedLang },
     ]);
 
     try {
       const detectedCode = LANGUAGE_CONFIG[detectedLang].code;
-      let englishVersion = rawText;
+
+      if (isEmergencyMessage(cleaned)) {
+        const emLang = detectLanguageFromText(cleaned) ?? detectedLang;
+        const emReply = EMERGENCY_REPLIES[emLang];
+        setTranscript((prev) => [
+          ...prev,
+          { role: "agent", text: emReply, lang: emLang },
+        ]);
+        onEmergencyDetected(emReply, emLang);
+        return;
+      }
+
+      if (isNegationOrNoIllnessMessage(cleaned)) {
+        const nLang = detectLanguageFromText(cleaned) ?? detectedLang;
+        const reply = NO_ILLNESS_REPLIES[nLang];
+        setTranscript((prev) => [
+          ...prev,
+          { role: "agent", text: reply, lang: nLang },
+        ]);
+        void speakInLanguage(reply, nLang);
+        return;
+      }
+
+      if (isGreetingMessage(cleaned)) {
+        const gLang = detectLanguageFromText(cleaned) ?? detectedLang;
+        const reply = GREETING_REPLIES[gLang];
+        setTranscript((prev) => [
+          ...prev,
+          { role: "agent", text: reply, lang: gLang },
+        ]);
+        void speakInLanguage(reply, gLang);
+        return;
+      }
+
+      let englishVersion = cleaned;
 
       if (sarvamLive && detectedCode !== "en-IN") {
         try {
-          const tr = await translateText(rawText, "auto", "en-IN");
+          const tr = await translateText(cleaned, "auto", "en-IN");
           englishVersion = tr.translated_text;
         } catch {
-          englishVersion = rawText;
+          englishVersion = cleaned;
         }
       }
 
       const parsedEn = parseReportText(englishVersion);
-      const parsedRaw = parseReportText(rawText);
+      const parsedRaw = parseReportText(cleaned);
 
       let village = parsedEn.village ?? parsedRaw.village ?? "Nalgonda";
       let symptom = parsedEn.symptom ?? parsedRaw.symptom ?? "Fever + cough";
-      let people = parsedEn.people ?? parsedRaw.people ?? 5;
-      let houses = parsedEn.houses ?? parsedRaw.houses ?? 3;
-      let context =
-        parsedEn.context ?? parsedRaw.context ?? "Many school children absent";
+      let people = parsedEn.people ?? parsedRaw.people ?? 1;
+      let houses = parsedEn.houses ?? parsedRaw.houses ?? 1;
+      let context = parsedEn.context ?? parsedRaw.context ?? "None";
       let severity = Boolean(parsedEn.severity ?? parsedRaw.severity);
       let brainCareAnswer: string | null = null;
+      let isPersonal =
+        isPersonalCareMessage(`${cleaned} ${englishVersion}`) &&
+        people < 2 &&
+        houses < 2;
       let isEmergency =
         isEmergencySymptom(symptom) ||
-        isEmergencyMessage(`${rawText} ${englishVersion}`);
+        isEmergencyMessage(`${cleaned} ${englishVersion}`);
 
       if (sarvamLive) {
         try {
           const br = await analyzeWithBrain(
             detectedLang !== "English"
-              ? `${rawText}${englishVersion !== rawText ? `\n(English reference: ${englishVersion})` : ""}`
+              ? `${cleaned}${englishVersion !== cleaned ? `\n(English reference: ${englishVersion})` : ""}`
               : englishVersion,
             detectedLang
           );
@@ -327,6 +395,13 @@ export function VoiceAgentPanel({
           brainCareAnswer = br.careAnswer;
           if (br.intent === "emergency" || isEmergencySymptom(symptom)) {
             isEmergency = true;
+            isPersonal = false;
+          } else if (
+            br.intent === "personal_question" &&
+            (br.extracted.people ?? people) < 2 &&
+            (br.extracted.houses ?? houses) < 2
+          ) {
+            isPersonal = true;
           }
         } catch {
           // Keep deterministic extraction
@@ -337,7 +412,9 @@ export function VoiceAgentPanel({
         KEYPAD_LANGS.find((k) => k.lang === detectedLang) ?? KEYPAD_LANGS[3];
       const replyText = isEmergency
         ? brainCareAnswer ?? EMERGENCY_REPLIES[detectedLang]
-        : brainCareAnswer ?? langMeta.replyAck;
+        : isPersonal
+          ? brainCareAnswer ?? getPersonalCareReply(`${cleaned} ${englishVersion}`, detectedLang)
+          : brainCareAnswer ?? langMeta.replyAck;
 
       setTranscript((prev) => [
         ...prev,
@@ -351,17 +428,24 @@ export function VoiceAgentPanel({
 
       void speakInLanguage(replyText, detectedLang);
 
+      // Personal symptom questions get basic first-aid + PHC guidance; do not queue a fake cluster
+      if (isPersonal) {
+        return;
+      }
+
+      const safePeople = Math.max(1, people);
+      const safeHouses = Math.min(safePeople, Math.max(1, houses));
       const reportInput: ReportInput = {
         village,
         symptom,
-        people: Math.max(1, people),
-        houses: Math.max(1, houses),
+        people: safePeople,
+        houses: safeHouses,
         reporter: "Villager",
         context,
         severity,
-        rawTranscript: rawText,
+        rawTranscript: cleaned,
         translatedTranscript:
-          englishVersion !== rawText ? englishVersion : undefined,
+          englishVersion !== cleaned ? englishVersion : undefined,
         sourceLang: detectedCode,
         sourceChannel: "phone",
       };
@@ -454,15 +538,9 @@ export function VoiceAgentPanel({
       recorderRef.current = recorder;
       chunksRef.current = [];
 
-      let stopSilence: (() => void) | null = null;
-
-      recorder.ondataavailable = (ev) => {
-        if (ev.data.size > 0) chunksRef.current.push(ev.data);
-      };
-
       recorder.onstop = () => {
-        stopSilence?.();
-        stopSilence = null;
+        stopSilenceRef.current?.();
+        stopSilenceRef.current = null;
         const clean = normalizeRecordingMime(
           recorder.mimeType || mimeType || "audio/webm",
           extension
@@ -504,9 +582,13 @@ export function VoiceAgentPanel({
         }
       };
 
+      recorder.ondataavailable = (ev) => {
+        if (ev.data.size > 0) chunksRef.current.push(ev.data);
+      };
       recorder.start();
       setIsRecording(true);
-      stopSilence = createSilenceDetector(stream, () => {
+      stopSilenceRef.current?.();
+      stopSilenceRef.current = createSilenceDetector(stream, () => {
         if (recorder.state === "recording") {
           recorder.stop();
         }
@@ -517,6 +599,7 @@ export function VoiceAgentPanel({
   }
 
   function handleResetFlow() {
+    stopActiveAudio();
     setStep("start");
     setTranscript([]);
     setSavedReport(null);

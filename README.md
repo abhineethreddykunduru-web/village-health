@@ -1,10 +1,29 @@
 # Village Health
 
-**Live Demo:** [https://village-health-nine.vercel.app/](https://village-health-nine.vercel.app/) · [Deploy on Vercel](https://vercel.com/new/clone?repository-url=https://github.com/abhineethreddykunduru-web/village-health) · [Original Prototype (`index.html`)](./index.html)
+**Live App:** [https://village-health-nine.vercel.app/](https://village-health-nine.vercel.app/) · **ASHA Dashboard:** [https://village-health-nine.vercel.app/asha](https://village-health-nine.vercel.app/asha) · **GitHub Repo:** [abhineethreddykunduru-web/village-health](https://github.com/abhineethreddykunduru-web/village-health) · [Deploy on Vercel](https://vercel.com/new/clone?repository-url=https://github.com/abhineethreddykunduru-web/village-health) · [Original Prototype (`index.html`)](./index.html)
 
 Voice-first disease early-alert web app for rural communities and ASHA workers in **7 Indian languages**, built with **Next.js (App Router)**, **Tailwind CSS**, and **Sarvam AI** server-side API routes.
 
 ![Village Health — Warm Cream & Village Green UI with Corridor Map](./public/screenshot.png)
+
+## Links
+
+| Link | URL |
+| --- | --- |
+| Live Demo App | [https://village-health-nine.vercel.app/](https://village-health-nine.vercel.app/) |
+| ASHA Verification Dashboard | [https://village-health-nine.vercel.app/asha](https://village-health-nine.vercel.app/asha) |
+| GitHub Repository | [https://github.com/abhineethreddykunduru-web/village-health](https://github.com/abhineethreddykunduru-web/village-health) |
+| Original Static Prototype | [`index.html`](./index.html) |
+
+## Quick Judge Demo Path (90 Seconds)
+
+1. **Voice / Language Switch:** Switch header language pills (`తెలుగు`, `हिन्दी`, `मराठी`, `தமிழ்`, `ಕನ್ನಡ`, `മലയാളം`, `English`) — UI labels and spoken replies stay in the selected language.
+2. **Basic Care vs Community Signal:** Tap **Sample** or speak *"I have knee pain"* (gives basic first-aid → PHC advice without saving a fever cluster) or *"Nalgonda, 5 people fever and cough, 3 houses"* (shows live `LOG / WATCH / VERIFY / ALERT` preview before saving).
+3. **Instant Emergency 108:** Speak or type *"chest pain"* / *"ఛాతీ నొప్పి"* → jumps straight to **Emergency Mode** with `tel:108` and spoken safety guidance.
+4. **Village Corridor Map:** Open **Map** to inspect highway/feeder corridors, active risk corridors, and neutral grey `None yet` pins for zero-report villages. Switch **State (Demo Districts)** across 7 Indian states.
+5. **ASHA Verification Queue (`/asha`):** Open **ASHA** to Verify, Close false, Escalate, record 48-hour follow-up, dictate voice notes, or reset the queue.
+6. **Register Photo & Missed Call Demo:** In **Report**, switch to **Register** (Document AI OCR upload) or **Phone** (**SIMULATED DEMO CALL** — no real phone call placed).
+7. **Sarvam AI Suite:** Open **Sarvam AI** to test live Token Factory catalog/briefs, Prism calibrated triage, Content Studio `bulbul:v4-flash` voiceovers, and Cowork `SKILL.md` export.
 
 ## Features
 
@@ -70,6 +89,6 @@ Without `SARVAM_API_KEY`, the app automatically uses **Demo Voice Mode** for loc
 
 ## Vercel Deployment
 
-1. Import this repository into Vercel.
+1. Import [this repository](https://github.com/abhineethreddykunduru-web/village-health) into Vercel.
 2. Set `SARVAM_API_KEY` in **Project Settings → Environment Variables**.
-3. Deploy and paste your live `*.vercel.app` URL at the top of this README.
+3. Deploy — the live production deployment is available at [https://village-health-nine.vercel.app/](https://village-health-nine.vercel.app/).

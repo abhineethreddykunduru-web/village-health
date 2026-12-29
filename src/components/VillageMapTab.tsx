@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { Building2, Route, ShieldAlert, Users } from "lucide-react";
 import { MAP_HUB, MAP_LANES, VILLAGES } from "@/lib/data";
 import { getStatePreset, STATE_DISTRICT_PRESETS } from "@/lib/states-data";
-import { aggregateVillage, getVillageTier, tierColor } from "@/lib/triage";
+import { aggregateVillage, getVillageTier } from "@/lib/triage";
 import { translateReportStatus, UI_TEXT } from "@/lib/ui-i18n";
 import type { HealthReport, LanguageName, Symptom, Tier } from "@/lib/types";
 
@@ -129,7 +129,7 @@ export function VillageMapTab({
           <svg
             viewBox="0 0 700 340"
             role="img"
-            aria-label="Telangana village corridor map with highway lanes and signal levels"
+            aria-label={`${activePreset.label} village corridor map with highway lanes and signal levels`}
             className="block h-[270px] w-full sm:h-[370px]"
           >
             <defs>
@@ -573,12 +573,7 @@ export function VillageMapTab({
                   <span
                     className="inline-block h-3 w-3 shrink-0 rounded-full"
                     style={{
-                      backgroundColor:
-                        stat.people <= 0
-                          ? "#7C847E"
-                          : stat.tier === "Log"
-                            ? atlasTierColor("Log", 1)
-                            : tierColor(stat.tier),
+                      backgroundColor: atlasTierColor(stat.tier, stat.people),
                     }}
                   />
                   <span className="truncate">{village.name}</span>

@@ -163,11 +163,10 @@ export function SarvamSuiteTab({
     };
   }, []);
 
-  function fillFromReports() {
+  function buildReportPrompt(): string {
     const active = reports.filter((r) => r.status !== "Closed false");
     if (active.length === 0) {
-      setTfPrompt("Summarize current baseline village health readiness.");
-      return;
+      return "Summarize current baseline village health readiness.";
     }
     const lines = active
       .slice(-8)
@@ -176,16 +175,18 @@ export function SarvamSuiteTab({
           `- ${r.village}: ${r.symptom}, ${r.people} people, ${r.houses} houses, tier ${r.tier}, context: ${r.context}`
       )
       .join("\n");
-    setTfPrompt(
-      `Prepare a concise ASHA verification signal brief from these active Village Health reports:\n${lines}`
-    );
+    return `Prepare a concise ASHA verification signal brief from these active Village Health reports:\n${lines}`;
+  }
+
+  function fillFromReports() {
+    setTfError(null);
+    setTfPrompt(buildReportPrompt());
   }
 
   async function handleRunTokenFactory() {
-    const prompt = tfPrompt.trim();
-    if (!prompt) {
-      fillFromReports();
-      return;
+    const prompt = tfPrompt.trim() || buildReportPrompt();
+    if (!tfPrompt.trim()) {
+      setTfPrompt(prompt);
     }
     setTfBusy(true);
     setTfError(null);
@@ -535,7 +536,10 @@ export function SarvamSuiteTab({
               id="prism-state"
               rows={3}
               value={prismInput}
-              onChange={(e) => setPrismInput(e.target.value)}
+              onChange={(e) => {
+                setPrismInput(e.target.value);
+                setPrismError(null);
+              }}
               placeholder={s.prism.placeholder}
               className="vh-input mt-1 resize-y"
             />
