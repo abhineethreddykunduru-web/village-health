@@ -37,6 +37,7 @@ import {
   isNonOutbreakPersonalMessage,
   isPersonalCareMessage,
   localizeMsg,
+  MISSING_COUNTS_REPLIES,
   NO_ILLNESS_REPLIES,
   OPTIONAL_FOLLOW_UPS,
   resolveSpokenLanguage,
@@ -180,6 +181,7 @@ export function ReportTab({
 
   const [pending, setPending] = useState<ReportInput | null>(null);
   const [pendingIsPersonal, setPendingIsPersonal] = useState(false);
+  const [pendingMissingCounts, setPendingMissingCounts] = useState(false);
   const [readbackText, setReadbackText] = useState("");
   const [readbackTranslation, setReadbackTranslation] = useState<{
     key: string;
@@ -309,6 +311,7 @@ export function ReportTab({
     replyLang: LanguageName;
     careAnswer: string | null;
     followUpQuestion: string | null;
+    missingCounts: boolean;
   }> {
     const replyLang: LanguageName =
       replyLangOverride ??
@@ -317,8 +320,43 @@ export function ReportTab({
 
     const combined = `${raw} ${englishVersion ?? ""}`;
     const emergencyCheck = isEmergencyMessage(combined);
+    const greetingCheck =
+      isGreetingMessage(raw) ||
+      Boolean(englishVersion && isGreetingMessage(englishVersion));
+    const negationCheck =
+      isNegationOrNoIllnessMessage(raw) ||
+      Boolean(englishVersion && isNegationOrNoIllnessMessage(englishVersion));
     const nonOutbreakPersonal = isNonOutbreakPersonalMessage(combined);
     const personalCheck = nonOutbreakPersonal || isPersonalCareMessage(combined);
+
+    if (greetingCheck || negationCheck) {
+      const reply = greetingCheck
+        ? GREETING_REPLIES[replyLang]
+        : NO_ILLNESS_REPLIES[replyLang];
+      return {
+        input: {
+          village: selectedVillage,
+          symptom,
+          people: 1,
+          houses: 1,
+          reporter,
+          context: "None",
+          severity: false,
+          rawTranscript: raw.trim() || undefined,
+          translatedTranscript: englishVersion?.trim() || undefined,
+          sourceLang: sourceLang ?? LANGUAGE_CONFIG[replyLang].code,
+          sourceChannel: channel,
+        },
+        intent: "personal_question",
+        replyLang,
+        careAnswer: reply,
+        followUpQuestion: null,
+        missingCounts: false,
+      };
+    }
+
+    const parsedRawCounts = parseReportText(raw);
+    const parsedEnCounts = englishVersion ? parseReportText(englishVersion) : {};
 
     if (sarvamLive && raw.trim()) {
       setVoiceBusy(
@@ -346,6 +384,17 @@ export function ReportTab({
           : nonOutbreakPersonal
             ? "personal_question"
             : res.intent;
+        const hasPeopleCount =
+          brainFields.people != null ||
+          parsedEnCounts.people != null ||
+          parsedRawCounts.people != null;
+        const hasHousesCount =
+          brainFields.houses != null ||
+          parsedEnCounts.houses != null ||
+          parsedRawCounts.houses != null;
+        const missingCounts =
+          finalIntent === "community_report" &&
+          (!hasPeopleCount || !hasHousesCount);
         const careLangOk =
           Boolean(res.careAnswer) &&
           (resolvedLang === "English"
@@ -415,6 +464,7 @@ export function ReportTab({
           replyLang: resolvedLang,
           careAnswer: localizedCare,
           followUpQuestion: localizedFollow,
+          missingCounts,
         };
       } catch {
         // Fall back gracefully to local multilingual rule parser
@@ -439,6 +489,7 @@ export function ReportTab({
         replyLang,
         careAnswer: emReply,
         followUpQuestion: null,
+        missingCounts: false,
       };
     }
 
@@ -467,9 +518,14 @@ export function ReportTab({
         replyLang,
         careAnswer: care,
         followUpQuestion: optionalFollow,
+        missingCounts: false,
       };
     }
 
+    const hasPeopleLocal =
+      parsedEnCounts.people != null || parsedRawCounts.people != null;
+    const hasHousesLocal =
+      parsedEnCounts.houses != null || parsedRawCounts.houses != null;
     const input = applyParsedFields(
       raw,
       englishVersion,
@@ -484,6 +540,7 @@ export function ReportTab({
       replyLang,
       careAnswer: null,
       followUpQuestion: null,
+      missingCounts: !hasPeopleLocal || !hasHousesLocal,
     };
   }
 
@@ -524,6 +581,7 @@ export function ReportTab({
       replyLang?: LanguageName;
       careAnswer?: string | null;
       followUpQuestion?: string | null;
+      missingCounts?: boolean;
       autoSpeak?: boolean;
     }
   ) {
@@ -547,41 +605,58 @@ export function ReportTab({
     }
 
     const rawForGuard = (input.rawTranscript ?? "").trim();
-    const isBlockedNonReport =
+    const trForGuard = (input.translatedTranscript ?? "").trim();
+    const isBlockedGreeting =
       (rawForGuard.length > 0 && isGreetingMessage(rawForGuard)) ||
+      (trForGuard.length > 0 && isGreetingMessage(trForGuard));
+    const isBlockedNegation =
       (rawForGuard.length > 0 && isNegationOrNoIllnessMessage(rawForGuard)) ||
-      isNonOutbreakPersonalMessage(rawForGuard);
+      (trForGuard.length > 0 && isNegationOrNoIllnessMessage(trForGuard));
+    const isBlockedNonReport =
+      isBlockedGreeting ||
+      isBlockedNegation ||
+      isNonOutbreakPersonalMessage(`${rawForGuard} ${trForGuard}`);
     const isPersonal =
       isBlockedNonReport ||
       (intent === "personal_question" && Boolean(careAnswer));
+    const isMissingCounts = !isPersonal && Boolean(options?.missingCounts);
     const resolvedPersonalText =
       careAnswer ??
-      (rawForGuard && isGreetingMessage(rawForGuard)
+      (isBlockedGreeting
         ? GREETING_REPLIES[effectiveLang]
-        : rawForGuard && isNegationOrNoIllnessMessage(rawForGuard)
+        : isBlockedNegation
           ? NO_ILLNESS_REPLIES[effectiveLang]
           : getPersonalCareReply(rawForGuard, effectiveLang));
     const readbackContent = isPersonal
-      ? `${resolvedPersonalText}${followUp && !isGreetingMessage(rawForGuard) && !isNegationOrNoIllnessMessage(rawForGuard) ? ` ${followUp}` : ""}`
-      : effectiveLang === "Telugu"
-        ? formatTeluguReadback(
-            input.village,
-            input.symptom,
-            input.people,
-            input.houses
-          )
-        : formatReadbackText(input);
+      ? `${resolvedPersonalText}${followUp && !isBlockedGreeting && !isBlockedNegation ? ` ${followUp}` : ""}`
+      : isMissingCounts
+        ? MISSING_COUNTS_REPLIES[effectiveLang]
+        : effectiveLang === "Telugu"
+          ? formatTeluguReadback(
+              input.village,
+              input.symptom,
+              input.people,
+              input.houses
+            )
+          : formatReadbackText(input);
 
     const nextKey = `${effectiveLang}:${readbackContent}`;
     setPending(input);
     setPendingIsPersonal(isPersonal);
+    setPendingMissingCounts(isMissingCounts);
+    if (isMissingCounts) {
+      setFormError(MISSING_COUNTS_REPLIES[effectiveLang]);
+    }
     setReadbackText(readbackContent);
     setReadbackTranslation(null);
 
     const targetCode = LANGUAGE_CONFIG[effectiveLang].code;
     let localized = readbackContent;
     let alreadyLocalized =
-      isPersonal || effectiveLang === "Telugu" || targetCode === "en-IN";
+      isPersonal ||
+      isMissingCounts ||
+      effectiveLang === "Telugu" ||
+      targetCode === "en-IN";
 
     if (sarvamLive && !alreadyLocalized) {
       try {
@@ -592,7 +667,10 @@ export function ReportTab({
       } catch {
         // Keep English read-back visible if translation fails
       }
-    } else if ((isPersonal || effectiveLang === "Telugu") && targetCode !== "en-IN") {
+    } else if (
+      (isPersonal || isMissingCounts || effectiveLang === "Telugu") &&
+      targetCode !== "en-IN"
+    ) {
       // Already generated in pure native script
       setReadbackTranslation({ key: nextKey, text: readbackContent });
     }
@@ -607,6 +685,7 @@ export function ReportTab({
     setSpeakingId(null);
     setPending(null);
     setPendingIsPersonal(false);
+    setPendingMissingCounts(false);
     setReadbackText("");
     setReadbackTranslation(null);
     setBrainReasoning(null);
@@ -721,6 +800,7 @@ export function ReportTab({
       intent: result.intent,
       careAnswer: result.careAnswer,
       followUpQuestion: result.followUpQuestion,
+      missingCounts: result.missingCounts,
       autoSpeak: true,
     });
   }
@@ -872,6 +952,7 @@ export function ReportTab({
         replyLang: result.replyLang,
         careAnswer: result.careAnswer,
         followUpQuestion: result.followUpQuestion,
+        missingCounts: result.missingCounts,
         autoSpeak: true,
       });
       onToast(
@@ -1101,6 +1182,7 @@ export function ReportTab({
         replyLang: result.replyLang,
         careAnswer: result.careAnswer,
         followUpQuestion: result.followUpQuestion,
+        missingCounts: result.missingCounts,
         autoSpeak: true,
       });
       return;
@@ -1290,12 +1372,15 @@ export function ReportTab({
     if (!pending) return;
 
     const rawCheck = (pending.rawTranscript ?? "").trim();
+    const trCheck = (pending.translatedTranscript ?? "").trim();
     if (
       pendingIsPersonal ||
       (!rawCheck && !formTouched) ||
       (rawCheck.length > 0 && isGreetingMessage(rawCheck)) ||
+      (trCheck.length > 0 && isGreetingMessage(trCheck)) ||
       (rawCheck.length > 0 && isNegationOrNoIllnessMessage(rawCheck)) ||
-      isNonOutbreakPersonalMessage(rawCheck)
+      (trCheck.length > 0 && isNegationOrNoIllnessMessage(trCheck)) ||
+      isNonOutbreakPersonalMessage(`${rawCheck} ${trCheck}`)
     ) {
       setPending(null);
       onToast(
@@ -1305,6 +1390,20 @@ export function ReportTab({
           "ఖాళీ, నమస్కారం లేదా వ్యక్తిగత నొప్పి సందేశాలను గ్రామ నివేదికగా సేవ్ చేయలేము."
         )
       );
+      return;
+    }
+
+    if (
+      pendingMissingCounts ||
+      !Number.isFinite(pending.people) ||
+      !Number.isFinite(pending.houses) ||
+      pending.people < 1 ||
+      pending.houses < 1 ||
+      pending.houses > pending.people
+    ) {
+      setPending(null);
+      setFormError(MISSING_COUNTS_REPLIES[lang]);
+      onToast(MISSING_COUNTS_REPLIES[lang]);
       return;
     }
 
@@ -1355,9 +1454,9 @@ export function ReportTab({
   const meta = LANGUAGE_CONFIG[lang];
   const t = UI_TEXT[lang];
 
-  // Live fever/report signal preview only for community reports (never personal questions)
+  // Live fever/report signal preview only for valid community reports with counts
   const previewTriage =
-    pending && !pendingIsPersonal
+    pending && !pendingIsPersonal && !pendingMissingCounts
       ? (() => {
           const temp: HealthReport = {
             ...pending,
@@ -1797,7 +1896,7 @@ export function ReportTab({
                 </p>
               )}
             <div className="mt-3 flex flex-wrap gap-2">
-              {!pendingIsPersonal && (
+              {!pendingIsPersonal && !pendingMissingCounts && (
                 <button
                   type="button"
                   onClick={handleSave}

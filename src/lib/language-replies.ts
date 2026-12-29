@@ -421,21 +421,53 @@ export const GREETING_REPLIES: Record<LanguageName, string> = {
 };
 
 /**
- * Returns true ONLY when the message is a simple greeting / pleasantry with
- * NO emergency, NO personal symptom, and NO village-count report inside it.
+ * Returns true ONLY when the message is a simple greeting / pleasantry / mic
+ * test with NO emergency, NO personal symptom, and NO village-count report.
  */
 export function isGreetingMessage(text: string): boolean {
   const clean = text.trim();
   if (!clean) return false;
   if (isEmergencyMessage(clean) || isPersonalCareMessage(clean)) return false;
   if (/\d/.test(clean)) return false;
-  if (/fever|cough|diarrh|vomit|rash|pain|headache|జ్వరం|దగ్గు|విరేచన|వాంతు|దద్దుర్|నొప్పి|बुखार|खांसी|दस्त|उल्टी|दर्द|ताप|खोकला|जुलाब|காய்ச்சல்|இருமல்|வலி|ಜ್ವರ|ಕೆಮ್ಮು|ನೋವು|പനി|ചുമ|വേദന/i.test(clean)) {
+  if (
+    /fever|cough|diarrh|loose\s+motion|vomit|rash|pain|ache|headache|burn|wound|cut|bleed|injur|swelling|sick|ill|hospital|doctor\s+needed|జ్వరం|దగ్గు|విరేచన|వాంతు|దద్దుర్|నొప్పి|గాయం|వాపు|बुखार|खांसी|दस्त|उल्टी|दर्द|चोट|सूजन|ताप|खोकला|जुलाब|दुखापत|காய்ச்சல்|இருமல்|வலி|வீக்கம்|ಜ್ವರ|ಕೆಮ್ಮು|ನೋವು|ಊತ|പനി|ചുമ|വേദന|നീര്/i.test(
+      clean
+    )
+  ) {
     return false;
   }
-  return /^(?:(?:hi|hello|hey|namaste|namaskaram|vanakkam|హలో|హాయ్|నమస్కారం|నమస్తే|नमस्ते|नमस्कार|हैलो|हेलो)(?:\s+(?:hi|hello|hey|there|sir|madam|doctor|asha|ji|garu|అండి|గారు|సార్|నమస్కారం|నమస్తే|హలో))?|good\s+(?:morning|afternoon|evening)(?:\s+(?:sir|madam|doctor|asha|all))?|how\s+are\s+you|i'?m\s+good|thanks?|thank\s+you|bye|ok|okay|test|testing|mic\s+test|checking\s+mic|can\s+you\s+hear\s+me|are\s+you\s+there|ఎలా\s+ఉన్నారు|బాగున్నారా|బాగున్నాను|ధన్యవాదాలు|వినిపిస్తోందా|आप\s+कैसे\s+हैं|कैसे\s+हो|धन्यवाद|शुक्रिया|कसे\s+आहात|வணக்கம்|நன்றி|ನಮಸ್ಕಾರ|ಧನ್ಯವಾದಗಳು|നമസ്കാരം|നന്ദി)[\s!.,?।]*$/i.test(
-    clean
-  );
+
+  // Strip punctuation so multi-part greetings like "hello, how are you?" match cleanly
+  const normalized = clean
+    .toLowerCase()
+    .replace(/[.,!?;:"'()।–—-]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  if (!normalized) return false;
+
+  const greetingPhraseRe =
+    /^(?:hi|hello|hey|yo|namaste|namaskaram|namaskara|vanakkam|salaam|good\s+(?:morning|afternoon|evening|night)|how\s+are\s+you|how\s+is\s+it\s+going|i\s+am\s+(?:fine|good|well)|im\s+(?:fine|good|well)|thanks|thank\s+you|so\s+much|a\s+lot|bye|goodbye|see\s+you|ok|okay|welcome|please|sir|madam|maam|doctor|asha|ji|garu|there|everyone|everybody|all|friends?|team|buddy|test|testing|mic\s+test|checking\s+mic|check|can\s+you\s+hear\s+me|are\s+you\s+there|నమస్కారం|నమస్తే|హలో|హాయ్|అండి|గారు|సార్|అందరికీ|ఎలా|ఉన్నారు|బాగున్నారా|బాగున్నాను|ధన్యవాదాలు|వినిపిస్తోందా|పరీక్ష|नमस्ते|नमस्कार|हैलो|हेलो|आप|कैसे|हैं|हो|सभी|को|धन्यवाद|शुक्रिया|जी|सर|कसे|आहात|सर्व|வணக்கம்|ஹலோ|அனைவருக்கும்|நன்றி|ನಮಸ್ಕಾರ|ಹಲೋ|ಎಲ್ಲರಿಗೂ|ಧನ್ಯವಾದಗಳು|നമസ്കാരം|ഹലോ|എല്ലാവർക്കും|നന്ദി)(?:\s+(?:hi|hello|hey|yo|namaste|namaskaram|namaskara|vanakkam|salaam|good\s+(?:morning|afternoon|evening|night)|how\s+are\s+you|how\s+is\s+it\s+going|i\s+am\s+(?:fine|good|well)|im\s+(?:fine|good|well)|thanks|thank\s+you|so\s+much|a\s+lot|bye|goodbye|see\s+you|ok|okay|welcome|please|sir|madam|maam|doctor|asha|ji|garu|there|everyone|everybody|all|friends?|team|buddy|test|testing|mic\s+test|checking\s+mic|check|can\s+you\s+hear\s+me|are\s+you\s+there|నమస్కారం|నమస్తే|హలో|హాయ్|అండి|గారు|సార్|అందరికీ|ఎలా|ఉన్నారు|బాగున్నారా|బాగున్నాను|ధన్యవాదాలు|వినిపిస్తోందా|పరీక్ష|नमस्ते|नमस्कार|हैलो|हेलो|आप|कैसे|हैं|हो|सभी|को|धन्यवाद|शुक्रिया|जी|सर|कसे|आहात|सर्व|வணக்கம்|ஹலோ|அனைவருக்கும்|நன்றி|ನಮಸ್ಕಾರ|ಹಲೋ|ಎಲ್ಲರಿಗೂ|ಧನ್ಯವಾದಗಳು|നമസ്കാരം|ഹലോ|എല്ലാവർക്കും|നന്ദി))*$/i;
+
+  return greetingPhraseRe.test(normalized);
 }
+
+export const MISSING_COUNTS_REPLIES: Record<LanguageName, string> = {
+  English:
+    "Please share how many people are sick and how many different houses are affected before saving this report.",
+  Telugu:
+    "ఈ నివేదికను సేవ్ చేసే ముందు ఎంత మందికి అనారోగ్యంగా ఉంది మరియు ఎన్ని వేర్వేరు ఇళ్లు ప్రభావితమయ్యాయో చెప్పండి.",
+  Hindi:
+    "इस रिपोर्ट को सेव करने से पहले कृपया बताएं कि कितने लोग बीमार हैं और कितने अलग घर प्रभावित हैं।",
+  Marathi:
+    "ही माहिती जतन करण्यापूर्वी किती लोक आजारी आहेत आणि किती वेगळी घरे बाधित आहेत ते सांगा.",
+  Tamil:
+    "இந்தப் புகாரைச் சேமிக்கும் முன் எத்தனை பேர் நோய்வாய்ப்பட்டுள்ளனர், எத்தனை வெவ்வேறு வீடுகள் பாதிக்கப்பட்டுள்ளன என்பதைச் சொல்லுங்கள்.",
+  Kannada:
+    "ಈ ವರದಿಯನ್ನು ಉಳಿಸುವ ಮೊದಲು ಎಷ್ಟು ಜನರಿಗೆ ಅನಾರೋಗ್ಯವಾಗಿದೆ ಮತ್ತು ಎಷ್ಟು ಬೇರೆ ಮನೆಗಳು ಬಾಧಿತವಾಗಿವೆ ಎಂದು ತಿಳಿಸಿ.",
+  Malayalam:
+    "ഈ റിപ്പോർട്ട് സേവ് ചെയ്യുന്നതിന് മുമ്പ് എത്ര പേർക്ക് അസുഖമുണ്ട്, എത്ര വ്യത്യസ്ത വീടുകൾ ബാധിക്കപ്പെട്ടിട്ടുണ്ട് എന്ന് പറയൂ.",
+};
 
 export const NO_ILLNESS_REPLIES: Record<LanguageName, string> = {
   English:

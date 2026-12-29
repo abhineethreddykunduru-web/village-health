@@ -27,6 +27,7 @@ import {
   isNonOutbreakPersonalMessage,
   isPersonalCareMessage,
   localizeMsg,
+  MISSING_COUNTS_REPLIES,
   NO_ILLNESS_REPLIES,
   resolveSpokenLanguage,
 } from "@/lib/language-replies";
@@ -359,13 +360,27 @@ export function VoiceAgentPanel({
         }
       }
 
+      // Catch regional greetings after Mayura English translation as well
+      if (englishVersion !== cleaned && isGreetingMessage(englishVersion)) {
+        const gLang = detectLanguageFromText(cleaned) ?? detectedLang;
+        const reply = GREETING_REPLIES[gLang];
+        setTranscript((prev) => [
+          ...prev,
+          { role: "agent", text: reply, lang: gLang },
+        ]);
+        void speakInLanguage(reply, gLang);
+        return;
+      }
+
       const parsedEn = parseReportText(englishVersion);
       const parsedRaw = parseReportText(cleaned);
 
       let village = parsedEn.village ?? parsedRaw.village ?? "Nalgonda";
       let symptom = parsedEn.symptom ?? parsedRaw.symptom ?? "Fever + cough";
-      let people = parsedEn.people ?? parsedRaw.people ?? 1;
-      let houses = parsedEn.houses ?? parsedRaw.houses ?? 1;
+      let hasPeople = parsedEn.people != null || parsedRaw.people != null;
+      let hasHouses = parsedEn.houses != null || parsedRaw.houses != null;
+      let people = parsedEn.people ?? parsedRaw.people ?? 0;
+      let houses = parsedEn.houses ?? parsedRaw.houses ?? 0;
       let context = parsedEn.context ?? parsedRaw.context ?? "None";
       let severity = Boolean(parsedEn.severity ?? parsedRaw.severity);
       let brainCareAnswer: string | null = null;
@@ -388,8 +403,14 @@ export function VoiceAgentPanel({
           );
           if (br.extracted.village) village = br.extracted.village;
           if (br.extracted.symptom) symptom = br.extracted.symptom;
-          if (br.extracted.people) people = br.extracted.people;
-          if (br.extracted.houses) houses = br.extracted.houses;
+          if (br.extracted.people != null && br.extracted.people >= 1) {
+            people = br.extracted.people;
+            hasPeople = true;
+          }
+          if (br.extracted.houses != null && br.extracted.houses >= 1) {
+            houses = br.extracted.houses;
+            hasHouses = true;
+          }
           if (br.extracted.context) context = br.extracted.context;
           if (typeof br.extracted.severity === "boolean") {
             severity = br.extracted.severity;
@@ -411,13 +432,16 @@ export function VoiceAgentPanel({
         }
       }
 
+      const missingCounts = !isEmergency && !isPersonal && (!hasPeople || !hasHouses);
       const langMeta =
         KEYPAD_LANGS.find((k) => k.lang === detectedLang) ?? KEYPAD_LANGS[3];
       const replyText = isEmergency
         ? brainCareAnswer ?? EMERGENCY_REPLIES[detectedLang]
         : isPersonal
           ? brainCareAnswer ?? getPersonalCareReply(`${cleaned} ${englishVersion}`, detectedLang)
-          : brainCareAnswer ?? langMeta.replyAck;
+          : missingCounts
+            ? MISSING_COUNTS_REPLIES[detectedLang]
+            : brainCareAnswer ?? langMeta.replyAck;
 
       setTranscript((prev) => [
         ...prev,
@@ -431,8 +455,11 @@ export function VoiceAgentPanel({
 
       void speakInLanguage(replyText, detectedLang);
 
-      // Personal symptom questions get basic first-aid + PHC guidance; do not queue a fake cluster
-      if (isPersonal) {
+      // Personal symptom questions and reports missing people/house counts never queue a fake cluster
+      if (isPersonal || missingCounts) {
+        if (missingCounts) {
+          onToast(MISSING_COUNTS_REPLIES[detectedLang]);
+        }
         return;
       }
 
