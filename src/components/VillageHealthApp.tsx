@@ -34,7 +34,7 @@ import type {
   TabId,
   Tier,
 } from "@/lib/types";
-import { fetchSarvamStatus } from "@/lib/voice-client";
+import { fetchSarvamStatus, stopActiveAudio } from "@/lib/voice-client";
 import { AshaQueueTab, type QueueAction } from "./AshaQueueTab";
 import { EmergencyTab } from "./EmergencyTab";
 import { FirstAidTab } from "./FirstAidTab";
@@ -67,6 +67,7 @@ export function VillageHealthApp({
     guidance: string;
   } | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [resetNonce, setResetNonce] = useState(0);
   const [emergencyTrigger, setEmergencyTrigger] = useState(0);
   const [emergencyText, setEmergencyText] = useState<string | null>(null);
   const [emergencyLang, setEmergencyLang] = useState<LanguageName | null>(null);
@@ -200,14 +201,17 @@ export function VillageHealthApp({
   }
 
   function handleResetDemo() {
+    stopActiveAudio();
     writeStoredReports(null);
     setActiveTier("Log");
     setWhyState(null);
+    setEmergencyText(null);
+    setResetNonce((n) => n + 1);
     showToast(
       localizeMsg(
         lang,
-        "Demo data reset to synthetic baseline.",
-        "నమూనా డేటా మొదటి స్థితికి మార్చబడింది."
+        "Demo data and form cleared to baseline.",
+        "నమూనా డేటా మరియు ఫారమ్ పూర్తిగా క్లియర్ చేయబడ్డాయి."
       )
     );
   }
@@ -291,6 +295,7 @@ export function VillageHealthApp({
 
         {activeTab === "report" && (
           <ReportTab
+            key={resetNonce}
             lang={lang}
             stateId={stateId}
             onStateChange={setStateId}

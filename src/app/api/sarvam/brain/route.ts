@@ -9,6 +9,7 @@ import {
   isEmergencyMessage,
   isGreetingMessage,
   isNegationOrNoIllnessMessage,
+  isNonOutbreakPersonalMessage,
   isPersonalCareMessage,
   NO_ILLNESS_REPLIES,
   OPTIONAL_FOLLOW_UPS,
@@ -255,10 +256,12 @@ export async function POST(req: Request) {
       const hasMultiPerson =
         (typeof parsed.people === "number" && parsed.people >= 2) ||
         (typeof parsed.houses === "number" && parsed.houses >= 2);
+      const nonOutbreakPersonal = isNonOutbreakPersonalMessage(text);
       const intent: "emergency" | "personal_question" | "community_report" =
         textIsEmergency || parsed.intent === "emergency"
           ? "emergency"
-          : parsed.intent === "personal_question" ||
+          : nonOutbreakPersonal ||
+              parsed.intent === "personal_question" ||
               (!hasMultiPerson && isPersonalCareMessage(text))
             ? "personal_question"
             : "community_report";
@@ -315,40 +318,50 @@ export async function POST(req: Request) {
         intent,
         detectedLanguage: language,
         careAnswer: safeCareAnswer,
-        extracted: {
-          village:
-            parsed.village && ALLOWED_VILLAGES.has(parsed.village)
-              ? parsed.village
-              : null,
-          symptom:
-            parsed.symptom && ALLOWED_SYMPTOMS.has(parsed.symptom)
-              ? parsed.symptom
-              : null,
-          people:
-            typeof parsed.people === "number" &&
-            Number.isFinite(parsed.people) &&
-            parsed.people >= 1 &&
-            parsed.people <= 500
-              ? Math.round(parsed.people)
-              : null,
-          houses:
-            typeof parsed.houses === "number" &&
-            Number.isFinite(parsed.houses) &&
-            parsed.houses >= 1 &&
-            parsed.houses <= 500
-              ? Math.round(parsed.houses)
-              : null,
-          context:
-            parsed.context && ALLOWED_CONTEXTS.has(parsed.context)
-              ? parsed.context
-              : null,
-          severity:
-            intent === "emergency"
-              ? true
-              : typeof parsed.severity === "boolean"
-                ? parsed.severity
-                : null,
-        },
+        extracted:
+          intent === "personal_question"
+            ? {
+                village: null,
+                symptom: null,
+                people: null,
+                houses: null,
+                context: null,
+                severity: false,
+              }
+            : {
+                village:
+                  parsed.village && ALLOWED_VILLAGES.has(parsed.village)
+                    ? parsed.village
+                    : null,
+                symptom:
+                  parsed.symptom && ALLOWED_SYMPTOMS.has(parsed.symptom)
+                    ? parsed.symptom
+                    : null,
+                people:
+                  typeof parsed.people === "number" &&
+                  Number.isFinite(parsed.people) &&
+                  parsed.people >= 1 &&
+                  parsed.people <= 500
+                    ? Math.round(parsed.people)
+                    : null,
+                houses:
+                  typeof parsed.houses === "number" &&
+                  Number.isFinite(parsed.houses) &&
+                  parsed.houses >= 1 &&
+                  parsed.houses <= 500
+                    ? Math.round(parsed.houses)
+                    : null,
+                context:
+                  parsed.context && ALLOWED_CONTEXTS.has(parsed.context)
+                    ? parsed.context
+                    : null,
+                severity:
+                  intent === "emergency"
+                    ? true
+                    : typeof parsed.severity === "boolean"
+                      ? parsed.severity
+                      : null,
+              },
         reasoning: safeReasoning,
         followUpQuestion: safeQuestion,
         request_id: data.id ?? null,

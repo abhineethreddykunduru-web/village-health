@@ -24,6 +24,7 @@ import {
   isEmergencyMessage,
   isGreetingMessage,
   isNegationOrNoIllnessMessage,
+  isNonOutbreakPersonalMessage,
   isPersonalCareMessage,
   localizeMsg,
   NO_ILLNESS_REPLIES,
@@ -369,9 +370,10 @@ export function VoiceAgentPanel({
       let severity = Boolean(parsedEn.severity ?? parsedRaw.severity);
       let brainCareAnswer: string | null = null;
       let isPersonal =
-        isPersonalCareMessage(`${cleaned} ${englishVersion}`) &&
-        people < 2 &&
-        houses < 2;
+        isNonOutbreakPersonalMessage(`${cleaned} ${englishVersion}`) ||
+        (isPersonalCareMessage(`${cleaned} ${englishVersion}`) &&
+          people < 2 &&
+          houses < 2);
       let isEmergency =
         isEmergencySymptom(symptom) ||
         isEmergencyMessage(`${cleaned} ${englishVersion}`);
@@ -397,9 +399,10 @@ export function VoiceAgentPanel({
             isEmergency = true;
             isPersonal = false;
           } else if (
-            br.intent === "personal_question" &&
-            (br.extracted.people ?? people) < 2 &&
-            (br.extracted.houses ?? houses) < 2
+            isNonOutbreakPersonalMessage(`${cleaned} ${englishVersion}`) ||
+            (br.intent === "personal_question" &&
+              (br.extracted.people ?? people) < 2 &&
+              (br.extracted.houses ?? houses) < 2)
           ) {
             isPersonal = true;
           }

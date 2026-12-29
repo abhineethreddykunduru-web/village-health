@@ -432,7 +432,7 @@ export function isGreetingMessage(text: string): boolean {
   if (/fever|cough|diarrh|vomit|rash|pain|headache|జ్వరం|దగ్గు|విరేచన|వాంతు|దద్దుర్|నొప్పి|बुखार|खांसी|दस्त|उल्टी|दर्द|ताप|खोकला|जुलाब|காய்ச்சல்|இருமல்|வலி|ಜ್ವರ|ಕೆಮ್ಮು|ನೋವು|പനി|ചുമ|വേദന/i.test(clean)) {
     return false;
   }
-  return /^(?:hi(?:\s+there)?|hello(?:\s+(?:there|sir|madam|doctor|asha))?|hey(?:\s+there)?|namaste|namaskaram|vanakkam|good\s+(?:morning|afternoon|evening)|how\s+are\s+you|thanks?|thank\s+you|bye|ok|okay|నమస్కారం(?:\s+అండి)?|నమస్తే(?:\s+అండి)?|హలో(?:\s+అండి)?|హాయ్|ఎలా\s+ఉన్నారు|బాగున్నారా|ధన్యవాదాలు|नमस्ते|नमस्कार|हैलो|हेलो|आप\s+कैसे\s+हैं|कैसे\s+हो|धन्यवाद|शुक्रिया|कसे\s+आहात|வணக்கம்|ஹலோ|நன்றி|ನಮಸ್ಕಾರ|ಹಲೋ|ಧನ್ಯವಾದಗಳು|നമസ്കാരം|ഹലോ|നന്ദി)[\s!.,?।]*$/i.test(
+  return /^(?:(?:hi|hello|hey|namaste|namaskaram|vanakkam|హలో|హాయ్|నమస్కారం|నమస్తే|नमस्ते|नमस्कार|हैलो|हेलो)(?:\s+(?:hi|hello|hey|there|sir|madam|doctor|asha|ji|garu|అండి|గారు|సార్|నమస్కారం|నమస్తే|హలో))?|good\s+(?:morning|afternoon|evening)(?:\s+(?:sir|madam|doctor|asha|all))?|how\s+are\s+you|i'?m\s+good|thanks?|thank\s+you|bye|ok|okay|test|testing|mic\s+test|checking\s+mic|can\s+you\s+hear\s+me|are\s+you\s+there|ఎలా\s+ఉన్నారు|బాగున్నారా|బాగున్నాను|ధన్యవాదాలు|వినిపిస్తోందా|आप\s+कैसे\s+हैं|कैसे\s+हो|धन्यवाद|शुक्रिया|कसे\s+आहात|வணக்கம்|நன்றி|ನಮಸ್ಕಾರ|ಧನ್ಯವಾದಗಳು|നമസ്കാരം|നന്ദി)[\s!.,?।]*$/i.test(
     clean
   );
 }
@@ -474,9 +474,28 @@ export function isPersonalCareMessage(text: string): boolean {
 }
 
 export function isKneeOrJointMessage(text: string): boolean {
-  return /\b(knees?|knee\s+cap|kneecap|joints?|legs?|ankles?|thighs?|calves|calf|swelling|swollen)\b|మోకాలు|మోకాలి|మోకాళ్ల|మోకాళ్ళ|కాలు|కాలి\s*నొప్పి|కీళ్ల|కీళ్ళు|వాపు|घुटना|घुटने|जोड़|जोड़ों|सूजन|गुडघा|गुडघे|गुडघेदुखी|सांधे|सूज|முட்டி|மூட்டு|வீக்கம்|ಮೊಣಕಾಲು|ಕೀಲು|ಊತ|മുട്ട്|സന്ധി|നീര്/i.test(
+  return /\b(knees?|knee\s+cap|kneecap|joints?|legs?|ankles?|thighs?|calves|calf|swelling|swollen|shoulders?|necks?|heels?|back\s+pain|body\s+pain)\b|మోకాలు|మోకాలి|మోకాళ్ల|మోకాళ్ళ|కాలు|కాలి\s*నొప్పి|కాలికి\s*వాపు|కీళ్ల|కీళ్ళు|వాపు|నడుము|భుజం|घुटना|घुटने|घुटनों|जोड़|जोड़ों|सूजन|कमर|पीठ|पैर|गुडघा|गुडघे|गुडघेदुखी|सांधे|सूज|முட்டி|மூட்டு|வீக்கம்|கழுத்து|முதுகு|ಮೊಣಕಾಲು|ಕೀಲು|ಊತ|ಕುತ್ತಿಗೆ|ಬೆನ್ನು|മുട്ട്|സന്ധി|നീര്|കഴുത്ത്|പുറം/i.test(
     text
   );
+}
+
+/**
+ * True only when the message explicitly describes a multi-person / village /
+ * outbreak signal (people, houses, households, ward, water source, school).
+ */
+export function isExplicitOutbreakMessage(text: string): boolean {
+  return /\b(people|persons?|houses?|homes?|households?|families|villagers|outbreak|cluster|ward|same\s+water|school\s+children|children\s+absent|many\s+cases|several\s+cases)\b|మంది|ఇళ్లు|ఇళ్ళు|కుటుంబ|వార్డు|పాఠశాల|నీటి\s*వనరు|लोग|लोगों|घर|घरों|परिवार|वार्ड|स्कूल|लोक|लोकांना|घरे|பேர்|வீடுகள்|குடும்பம்|பள்ளி|ಜನ|ಜನರಿಗೆ|ಮನೆಗಳು|ಕುಟುಂಬ|ಶಾಲೆ|പേർ|പേർക്ക്|വീടുകൾ|കുടുംബം|സ്കൂൾ/i.test(
+    text
+  );
+}
+
+/**
+ * Guarantees knee/joint/body-pain queries stay non-outbreak personal care
+ * even if they mention a duration like "for 3 days".
+ */
+export function isNonOutbreakPersonalMessage(text: string): boolean {
+  if (!text.trim() || isEmergencyMessage(text)) return false;
+  return isKneeOrJointMessage(text) && !isExplicitOutbreakMessage(text);
 }
 
 export interface LocalizedInfoItem {

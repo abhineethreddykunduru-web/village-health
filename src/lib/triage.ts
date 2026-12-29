@@ -224,7 +224,11 @@ export function parseReportText(rawText: string): ParsedFields {
     parsed.symptom = "Fever";
   }
 
-  const nums = text.match(/\d+/g);
+  const textWithoutDurations = text.replace(
+    /\b\d+\s*(?:days?|weeks?|months?|years?|hours?|hrs?|minutes?|mins?|రోజులు|రోజుల|వారాలు|నెలలు|గంటలు|दिन|हफ्ते|महीने|घंटे|दिवस|நாட்கள்|ದಿನ|ദിവസം)\b/gi,
+    " "
+  );
+  const nums = textWithoutDurations.match(/\d+/g);
   if (nums && nums.length > 0) {
     const p = Number(nums[0]);
     if (Number.isFinite(p) && p >= 1 && p <= 500) {

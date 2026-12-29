@@ -34,6 +34,7 @@ import {
   isEmergencyMessage,
   isGreetingMessage,
   isNegationOrNoIllnessMessage,
+  isNonOutbreakPersonalMessage,
   isPersonalCareMessage,
   localizeMsg,
   NO_ILLNESS_REPLIES,
@@ -153,6 +154,8 @@ export function ReportTab({
     text: string;
   } | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
+  const [formTouched, setFormTouched] = useState(false);
+  const [panelResetKey, setPanelResetKey] = useState(0);
   const activePreset = getStatePreset(stateId);
   const activeDistricts = activePreset.demoDistricts;
   const [village, setVillage] = useState<string>(activeDistricts[0].name);
@@ -314,7 +317,8 @@ export function ReportTab({
 
     const combined = `${raw} ${englishVersion ?? ""}`;
     const emergencyCheck = isEmergencyMessage(combined);
-    const personalCheck = isPersonalCareMessage(combined);
+    const nonOutbreakPersonal = isNonOutbreakPersonalMessage(combined);
+    const personalCheck = nonOutbreakPersonal || isPersonalCareMessage(combined);
 
     if (sarvamLive && raw.trim()) {
       setVoiceBusy(
@@ -339,7 +343,9 @@ export function ReportTab({
         }
         const finalIntent: BrainIntent = emergencyCheck
           ? "emergency"
-          : res.intent;
+          : nonOutbreakPersonal
+            ? "personal_question"
+            : res.intent;
         const careLangOk =
           Boolean(res.careAnswer) &&
           (resolvedLang === "English"
@@ -374,14 +380,35 @@ export function ReportTab({
                 ? res.followUpQuestion
                 : null;
         const displayNote = localizedCare ?? res.reasoning;
-        const input = applyParsedFields(
-          raw,
-          englishVersion,
-          brainFields,
-          channel,
-          displayNote,
-          localizedFollow
-        );
+        const input =
+          finalIntent === "personal_question"
+            ? {
+                village: selectedVillage,
+                symptom,
+                people: 1,
+                houses: 1,
+                reporter,
+                context: "None" as ContextType,
+                severity: false,
+                rawTranscript: raw.trim() || undefined,
+                translatedTranscript: englishVersion?.trim() || undefined,
+                sourceLang: sourceLang ?? LANGUAGE_CONFIG[resolvedLang].code,
+                sourceChannel: channel,
+                brainReasoning: displayNote ?? undefined,
+                followUpQuestion: localizedFollow ?? undefined,
+              }
+            : applyParsedFields(
+                raw,
+                englishVersion,
+                brainFields,
+                channel,
+                displayNote,
+                localizedFollow
+              );
+        if (finalIntent === "personal_question") {
+          setBrainReasoning(displayNote ?? null);
+          setFollowUpQuestion(localizedFollow ?? null);
+        }
         return {
           input,
           intent: finalIntent,
@@ -418,16 +445,24 @@ export function ReportTab({
     if (personalCheck) {
       const care = getPersonalCareReply(combined, replyLang);
       const optionalFollow = OPTIONAL_FOLLOW_UPS[replyLang];
-      const input = applyParsedFields(
-        raw,
-        englishVersion,
-        null,
-        channel,
-        care,
-        optionalFollow
-      );
+      setBrainReasoning(care);
+      setFollowUpQuestion(optionalFollow);
       return {
-        input,
+        input: {
+          village: selectedVillage,
+          symptom,
+          people: 1,
+          houses: 1,
+          reporter,
+          context: "None",
+          severity: false,
+          rawTranscript: raw.trim() || undefined,
+          translatedTranscript: englishVersion?.trim() || undefined,
+          sourceLang: sourceLang ?? LANGUAGE_CONFIG[replyLang].code,
+          sourceChannel: channel,
+          brainReasoning: care,
+          followUpQuestion: optionalFollow,
+        },
         intent: "personal_question",
         replyLang,
         careAnswer: care,
@@ -511,9 +546,23 @@ export function ReportTab({
       return;
     }
 
-    const isPersonal = intent === "personal_question" && Boolean(careAnswer);
+    const rawForGuard = (input.rawTranscript ?? "").trim();
+    const isBlockedNonReport =
+      (rawForGuard.length > 0 && isGreetingMessage(rawForGuard)) ||
+      (rawForGuard.length > 0 && isNegationOrNoIllnessMessage(rawForGuard)) ||
+      isNonOutbreakPersonalMessage(rawForGuard);
+    const isPersonal =
+      isBlockedNonReport ||
+      (intent === "personal_question" && Boolean(careAnswer));
+    const resolvedPersonalText =
+      careAnswer ??
+      (rawForGuard && isGreetingMessage(rawForGuard)
+        ? GREETING_REPLIES[effectiveLang]
+        : rawForGuard && isNegationOrNoIllnessMessage(rawForGuard)
+          ? NO_ILLNESS_REPLIES[effectiveLang]
+          : getPersonalCareReply(rawForGuard, effectiveLang));
     const readbackContent = isPersonal
-      ? `${careAnswer}${followUp ? ` ${followUp}` : ""}`
+      ? `${resolvedPersonalText}${followUp && !isGreetingMessage(rawForGuard) && !isNegationOrNoIllnessMessage(rawForGuard) ? ` ${followUp}` : ""}`
       : effectiveLang === "Telugu"
         ? formatTeluguReadback(
             input.village,
@@ -574,6 +623,8 @@ export function ReportTab({
     setText("");
     setSourceLang(null);
     setFormError(null);
+    setFormTouched(false);
+    setPanelResetKey((k) => k + 1);
     setVillage(activeDistricts[0].name);
     setSymptom("Fever");
     setPeople(1);
@@ -1055,6 +1106,17 @@ export function ReportTab({
       return;
     }
 
+    if (!raw && !formTouched) {
+      const msg = localizeMsg(
+        lang,
+        "Please speak or type a health report, or edit the form details below before saving.",
+        "దయచేసి ముందుగా మాట్లాడండి లేదా టైప్ చేయండి, లేదా కింది వివరాలను మార్చి సేవ్ చేయండి."
+      );
+      setFormError(msg);
+      onToast(msg);
+      return;
+    }
+
     const safePeople = Math.round(Number(people));
     const safeHouses = Math.round(Number(houses));
     if (!raw) {
@@ -1226,6 +1288,25 @@ export function ReportTab({
 
   function handleSave() {
     if (!pending) return;
+
+    const rawCheck = (pending.rawTranscript ?? "").trim();
+    if (
+      pendingIsPersonal ||
+      (!rawCheck && !formTouched) ||
+      (rawCheck.length > 0 && isGreetingMessage(rawCheck)) ||
+      (rawCheck.length > 0 && isNegationOrNoIllnessMessage(rawCheck)) ||
+      isNonOutbreakPersonalMessage(rawCheck)
+    ) {
+      setPending(null);
+      onToast(
+        localizeMsg(
+          lang,
+          "Cannot save empty, greeting, or personal-care messages as a village outbreak report.",
+          "ఖాళీ, నమస్కారం లేదా వ్యక్తిగత నొప్పి సందేశాలను గ్రామ నివేదికగా సేవ్ చేయలేము."
+        )
+      );
+      return;
+    }
 
     const duplicate = findDuplicateReport(pending, reports);
     setPending(null);
@@ -1401,6 +1482,7 @@ export function ReportTab({
 
         {inputMode === "register" && (
           <RegisterScanPanel
+            key={panelResetKey}
             lang={lang}
             sarvamLive={sarvamLive}
             onExtracted={(extracted, src) =>
@@ -1412,6 +1494,7 @@ export function ReportTab({
 
         {inputMode === "phone" && (
           <VoiceAgentPanel
+            key={panelResetKey}
             uiLang={lang}
             sarvamLive={sarvamLive}
             reports={reports}
@@ -1485,6 +1568,7 @@ export function ReportTab({
                 const next = getStatePreset(e.target.value);
                 onStateChange?.(next.id);
                 setVillage(next.demoDistricts[0].name);
+                setFormTouched(true);
               }}
               className="vh-input mt-1"
             >
@@ -1506,7 +1590,10 @@ export function ReportTab({
             <select
               id="vh-village"
               value={selectedVillage}
-              onChange={(e) => setVillage(e.target.value)}
+              onChange={(e) => {
+                setVillage(e.target.value);
+                setFormTouched(true);
+              }}
               className="vh-input mt-1"
             >
               {activeDistricts.map((v) => (
@@ -1527,7 +1614,10 @@ export function ReportTab({
             <select
               id="vh-symptom"
               value={symptom}
-              onChange={(e) => setSymptom(e.target.value as Symptom)}
+              onChange={(e) => {
+                setSymptom(e.target.value as Symptom);
+                setFormTouched(true);
+              }}
               className="vh-input mt-1"
             >
               {SYMPTOMS.map((s) => (
@@ -1554,6 +1644,7 @@ export function ReportTab({
               onChange={(e) => {
                 setPeople(Math.max(1, Number(e.target.value) || 1));
                 setFormError(null);
+                setFormTouched(true);
               }}
               className="vh-input mt-1"
             />
@@ -1575,6 +1666,7 @@ export function ReportTab({
               onChange={(e) => {
                 setHouses(Math.max(1, Number(e.target.value) || 1));
                 setFormError(null);
+                setFormTouched(true);
               }}
               className="vh-input mt-1"
             />
@@ -1590,7 +1682,10 @@ export function ReportTab({
             <select
               id="vh-reporter"
               value={reporter}
-              onChange={(e) => setReporter(e.target.value as ReporterType)}
+              onChange={(e) => {
+                setReporter(e.target.value as ReporterType);
+                setFormTouched(true);
+              }}
               className="vh-input mt-1"
             >
               {REPORTERS.map((r) => (
@@ -1611,7 +1706,10 @@ export function ReportTab({
             <select
               id="vh-context"
               value={context}
-              onChange={(e) => setContext(e.target.value as ContextType)}
+              onChange={(e) => {
+                setContext(e.target.value as ContextType);
+                setFormTouched(true);
+              }}
               className="vh-input mt-1"
             >
               {CONTEXTS.map((c) => (
@@ -1627,7 +1725,10 @@ export function ReportTab({
           <input
             type="checkbox"
             checked={severity}
-            onChange={(e) => setSeverity(e.target.checked)}
+            onChange={(e) => {
+              setSeverity(e.target.checked);
+              setFormTouched(true);
+            }}
             className="mt-0.5 h-4 w-4 shrink-0 accent-[#B45309]"
           />
           <span>{t.report.dangerSign}</span>
@@ -1642,14 +1743,25 @@ export function ReportTab({
           </div>
         )}
 
-        <button
-          type="button"
-          onClick={() => void handleUnderstand()}
-          disabled={Boolean(voiceBusy)}
-          className="mt-4 min-h-12 w-full rounded-full bg-[#165A38] px-5 py-3.5 text-base font-black text-[#F7F3EA] shadow-sm transition hover:bg-[#124A2E] active:scale-[0.98] disabled:opacity-60"
-        >
-          {t.report.understandBtn}
-        </button>
+        <div className="mt-4 flex gap-2">
+          <button
+            type="button"
+            onClick={() => void handleUnderstand()}
+            disabled={Boolean(voiceBusy)}
+            className="min-h-12 flex-1 rounded-full bg-[#165A38] px-5 py-3.5 text-base font-black text-[#F7F3EA] shadow-sm transition hover:bg-[#124A2E] active:scale-[0.98] disabled:opacity-60"
+          >
+            {t.report.understandBtn}
+          </button>
+          <button
+            type="button"
+            onClick={resetReportForm}
+            disabled={Boolean(voiceBusy)}
+            className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-full border border-[#D6CEBC] bg-white px-4 py-3.5 text-sm font-extrabold text-[#1F2E22] transition hover:bg-[#F0EBE0] active:scale-[0.98] disabled:opacity-60"
+          >
+            <RotateCcw className="h-4 w-4" aria-hidden="true" />
+            {localizeMsg(lang, "Clear", "క్లియర్")}
+          </button>
+        </div>
 
         {pending && (
           <div className="vh-enter-snap mt-4 rounded-2xl border border-[#B2CDD6] bg-[#E6F0F3] p-4">
